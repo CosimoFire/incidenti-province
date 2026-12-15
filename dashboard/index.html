@@ -73,8 +73,9 @@
   </figure>
 
   <figure class="r-chart" id="c-map">
-    <p class="r-chart__head">La mappa delle province</p>
+    <p class="r-chart__head">La mappa delle province: morti, incidenti e feriti</p>
     <p class="r-chart__sub" id="map-sub"></p>
+    <div class="chips" id="groups" role="group" aria-label="Che cosa mostrare sulla mappa"></div>
     <div class="chips" id="chips" role="group" aria-label="Indicatore da mostrare sulla mappa"></div>
     <div id="map-svg"></div>
     <div class="r-legend" id="legend"></div>
@@ -103,7 +104,7 @@
 <script>
 (function () {
   var R = Radar, fmt = R.fmt;
-  var NUMF = ["morti25","morti24","morti19","morti10","inc25","inc24","inc10","fer25","fer24","fer10","tasso25","im25","var19","var10","var24"];
+  var NUMF = ["morti25","morti24","morti19","morti10","inc25","inc24","inc10","fer25","fer24","fer10","tasso25","im25","var19","var10","var24","incvar19","fervar19","incvar24","incvar10","fervar24","fervar10","lesiv25"];
   var MINUS = "−";
   function sgn(v, dec) {
     if (v == null || isNaN(v)) return "–";
@@ -215,38 +216,58 @@
 
     // ================= 2. Mappa =================
     var METRICS = [
-      { id: "tasso", chip: "Morti per 100.000 ab.", sub: "Morti in incidenti stradali nel 2025 ogni 100.000 abitanti",
+      { id: "tasso", grp: "morti", chip: "Morti per 100.000 ab.", sub: "Morti in incidenti stradali nel 2025 ogni 100.000 abitanti",
         val: function (d) { return d.tasso25; }, th: [3.5, 4.5, 5.5, 7],
         cols: ["--blue-5", "--blue-4", "--blue-3", "--blue-2", "--blue-1"], labs: ["Meno di 3,5", "3,5–4,5", "4,5–5,5", "5,5–7", "Oltre 7"],
         f: function (v) { return fmt(v, 1); }, unit: "morti ogni 100.000 abitanti" },
-      { id: "im", chip: "Gravità", sub: "Morti ogni 100 incidenti stradali con lesioni, 2025: più è alto, più gli incidenti sono letali",
+      { id: "im", grp: "morti", chip: "Gravità", sub: "Morti ogni 100 incidenti stradali con lesioni, 2025: più è alto, più gli incidenti sono letali",
         val: function (d) { return d.im25; }, th: [1, 1.5, 2, 3],
         cols: ["--blue-5", "--blue-4", "--blue-3", "--blue-2", "--blue-1"], labs: ["Meno di 1", "1–1,5", "1,5–2", "2–3", "Oltre 3"],
         f: function (v) { return fmt(v, 1); }, unit: "morti ogni 100 incidenti" },
-      { id: "v19", chip: "Variazione sul 2019", sub: "Variazione % dei morti, 2025 rispetto al 2019 (l’anno prima della pandemia)",
+      { id: "v19", grp: "morti", chip: "Variazione sul 2019", sub: "Variazione % dei morti, 2025 rispetto al 2019 (l’anno prima della pandemia)",
         val: function (d) { return d.var19; }, th: [-30, -10, 10, 30], low: true,
         cols: ["--blue-1", "--blue-3", "--grey-5", "--red-4", "--red-2"], labs: ["Oltre −30%", "da −30% a −10%", "Stabile (±10%)", "da +10% a +30%", "Oltre +30%"],
         f: function (v) { return sgn(v, 0); }, unit: "morti rispetto al 2019" },
-      { id: "v10", chip: "Variazione sul 2010", sub: "Variazione % dei morti, 2025 rispetto al 2010",
+      { id: "v10", grp: "morti", chip: "Variazione sul 2010", sub: "Variazione % dei morti, 2025 rispetto al 2010",
         val: function (d) { return d.var10; }, th: [-50, -25, 0, 25], low: true,
         cols: ["--blue-1", "--blue-3", "--blue-5", "--red-4", "--red-2"], labs: ["Oltre −50%", "da −50% a −25%", "da −25% a 0", "da 0 a +25%", "Oltre +25%"],
         f: function (v) { return sgn(v, 0); }, unit: "morti rispetto al 2010" },
-      { id: "v24", chip: "Variazione sul 2024", sub: "Variazione % dei morti, 2025 rispetto al 2024: su un solo anno i numeri oscillano molto",
+      { id: "v24", grp: "morti", chip: "Variazione sul 2024", sub: "Variazione % dei morti, 2025 rispetto al 2024: su un solo anno i numeri oscillano molto",
         val: function (d) { return d.var24; }, th: [-30, -10, 10, 30], low: true,
         cols: ["--blue-1", "--blue-3", "--grey-5", "--red-4", "--red-2"], labs: ["Oltre −30%", "da −30% a −10%", "Stabile (±10%)", "da +10% a +30%", "Oltre +30%"],
         f: function (v) { return sgn(v, 0); }, unit: "morti rispetto al 2024" }
     ];
+    var VC = ["--blue-1", "--blue-3", "--grey-5", "--red-4", "--red-2"];
+    function vlabs(t) { return ["Meno di " + MINUS + t[3] + "%", "da " + MINUS + t[3] + "% a " + MINUS + t[2] + "%", "Stabile (da " + MINUS + t[2] + "% a +" + t[2] + "%)", "da +" + t[2] + "% a +" + t[3] + "%", "Oltre +" + t[3] + "%"]; }
+    [["inc", "Incidenti", "incidenti con lesioni", "inc", "degli incidenti con lesioni"], ["fer", "Feriti", "feriti", "fer", "dei feriti"]].forEach(function (g) {
+      [["19", "sul 2019", [-15, -5, 5, 15], "rispetto al 2019"], ["10", "sul 2010", [-30, -20, -10, 0], "rispetto al 2010"], ["24", "sul 2024", [-5, -2, 2, 5], "rispetto al 2024"]].forEach(function (y) {
+        var key = g[3] + "var" + y[0], th = y[2], is10 = y[0] === "10";
+        METRICS.push({ id: key, grp: g[3], chip: "Variazione " + y[1], sub: "Variazione % " + g[4] + ", 2025 " + y[3] + (g[3] === "inc" ? " (l’Istat conta solo gli incidenti con feriti o morti)" : ""),
+          val: function (d) { return d[key]; }, th: th,
+          cols: is10 ? ["--blue-1", "--blue-3", "--blue-5", "--grey-5", "--red-3"] : VC,
+          labs: is10 ? ["Oltre " + MINUS + "30%", "da " + MINUS + "30% a " + MINUS + "20%", "da " + MINUS + "20% a " + MINUS + "10%", "da " + MINUS + "10% a 0", "In aumento"] : vlabs(th),
+          f: function (v) { return sgn(v, 0); }, unit: g[2] + " " + y[3] });
+      });
+    });
+
     var cur = METRICS[0], selected = null;
     var hostM = document.getElementById("c-map"), tipM = R.tooltip(hostM);
     R.dismissOutside(hostM, function () { tipM.hide(); });
     function cls(m, d) { return d3.bisect(m.th, m.val(d)); }
-    function isLow(m, d) { return m.low && d.morti25 < LOW; }
+    function isLow(m, d) { return m.low && d.morti25 < LOW; }   // solo per gli indicatori sui morti
 
-    var chipsM = d3.select("#chips");
-    chipsM.selectAll("button").data(METRICS).enter().append("button").attr("class", "chip").attr("type", "button")
-      .text(function (m) { return m.chip; })
-      .on("click", function (ev, m) { cur = m; syncChips(); drawMap("static"); });
+    var GROUPS = [["morti", "Morti"], ["inc", "Incidenti"], ["fer", "Feriti"]];
+    var chipsG = d3.select("#groups"), chipsM = d3.select("#chips");
+    chipsG.selectAll("button").data(GROUPS).enter().append("button").attr("class", "chip").attr("type", "button")
+      .text(function (g) { return g[1]; })
+      .on("click", function (ev, g) { if (cur.grp !== g[0]) { cur = METRICS.filter(function (m) { return m.grp === g[0]; })[0]; syncChips(); drawMap("static"); } });
     function syncChips() {
+      chipsG.selectAll("button").attr("aria-pressed", function (g) { return g[0] === cur.grp ? "true" : "false"; });
+      var list = METRICS.filter(function (m) { return m.grp === cur.grp; });
+      var b = chipsM.selectAll("button").data(list, function (m) { return m.id; });
+      b.exit().remove();
+      b.enter().append("button").attr("class", "chip").attr("type", "button").text(function (m) { return m.chip; })
+        .on("click", function (ev, m) { cur = m; syncChips(); drawMap("static"); });
       chipsM.selectAll("button").attr("aria-pressed", function (m) { return m === cur ? "true" : "false"; });
       d3.select("#map-sub").text(cur.sub);
     }
@@ -288,6 +309,8 @@
         b.append("b").text(fmt(d[r[1]], 0));
         setTimeout(function () { b.select(".yr__fill").style("width", (d[r[1]] / mx * 62) + "%"); }, 20);
       });
+      var ti = body.append("p").attr("class", "card__txt");
+      ti.html("<span class=\"em\">" + fmt(d.inc25, 0) + "</span> incidenti con lesioni (" + sgn(d.incvar24, 0) + " sul 2024, " + sgn(d.incvar19, 0) + " sul 2019, " + sgn(d.incvar10, 0) + " sul 2010) e <span class=\"em\">" + fmt(d.fer25, 0) + "</span> feriti (" + sgn(d.fervar24, 0) + " sul 2024, " + sgn(d.fervar19, 0) + " sul 2019, " + sgn(d.fervar10, 0) + " sul 2010).");
       var t = body.append("p").attr("class", "card__txt");
       function chgSpan(v) { return '<span class="em ' + (v > 0.049 ? "up" : (v < -0.049 ? "down" : "")) + '">' + sgn(v, 0) + "</span>"; }
       t.html("Rispetto al 2019 i morti sono " + chgSpan(d.var19) + " (da " + fmt(d.morti19, 0) + " a " + fmt(d.morti25, 0) + "), rispetto al 2010 " + chgSpan(d.var10) + " (da " + fmt(d.morti10, 0) + ")." +
@@ -297,7 +320,9 @@
     function tipFor(d) {
       var v = cur.val(d);
       var rows = [["Morti 2025", fmt(d.morti25, 0)], ["Morti 2024", fmt(d.morti24, 0)], ["Morti 2019", fmt(d.morti19, 0)], ["Morti 2010", fmt(d.morti10, 0)]];
-      if (cur.id !== "tasso") rows.push(["Per 100.000 ab.", fmt(d.tasso25, 1)]);
+      if (cur.grp === "inc") rows = [["Incidenti 2025", fmt(d.inc25, 0)], ["Incidenti 2024", fmt(d.inc24, 0)], ["Incidenti 2010", fmt(d.inc10, 0)]];
+      else if (cur.grp === "fer") rows = [["Feriti 2025", fmt(d.fer25, 0)], ["Feriti 2024", fmt(d.fer24, 0)], ["Feriti 2010", fmt(d.fer10, 0)]];
+      else if (cur.id !== "tasso") rows.push(["Per 100.000 ab.", fmt(d.tasso25, 1)]);
       return R.tipHTML({ title: d.provincia + ' <span style="font-weight:400;color:var(--ink-2)">· ' + d.regione + "</span>", value: cur.f(v), unit: cur.unit, rows: rows,
         note: isLow(cur, d) ? "Meno di " + LOW + " morti: la variazione non è affidabile" : "" });
     }
