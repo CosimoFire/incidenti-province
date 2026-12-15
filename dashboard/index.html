@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Morti sulle strade per provincia, 2025 – Radar QN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
+<link rel="stylesheet" href="../assets/radar.css">
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="../assets/radar.js"></script>
+<style>
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
+  .chip {
+    font: 500 12.5px/1 var(--sans); color: var(--ink-2); background: transparent;
+    border: 1px solid var(--rule); border-radius: 999px; padding: 7px 11px; cursor: pointer;
+  }
+  .chip:hover { color: var(--ink); border-color: var(--grey-3); }
+  .chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+  .chip:focus-visible, .r-select:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+  .r-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--ink-2); margin: 10px 0 0; }
+  .r-legend span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .r-legend .n { color: var(--grey-3); }
+  .sw--hatch2 { width: 10px; height: 10px; border-radius: 2px; border: 1px solid var(--grey-3);
+    background: repeating-linear-gradient(135deg, var(--grey-3) 0 1.5px, var(--bg) 1.5px 4px); }
+  .prov { stroke: var(--bg); stroke-width: .6; stroke-linejoin: round; cursor: pointer; }
+  .prov.is-sel { stroke: var(--ink); stroke-width: 1.8; }
+  .r-select {
+    font: 500 14px var(--sans); color: var(--ink); background: var(--bg);
+    border: 1px solid var(--grey-3); border-radius: 2px; padding: 8px 10px; width: 100%; max-width: 320px;
+  }
+  .card { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--rule); }
+  .card__name { font: 700 24px/1.1 var(--serif); color: var(--title); margin: 16px 0 0; }
+  .card__reg { font-size: 13px; color: var(--ink-2); margin: 3px 0 0; }
+  .card__empty { font-size: 14px; color: var(--ink-2); margin: 10px 0 0; }
+  .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 14px 0 4px; }
+  .stat__n { font-size: 28px; font-weight: 700; letter-spacing: -.02em; line-height: 1; font-variant-numeric: tabular-nums; }
+  .stat__l { font-size: 12px; color: var(--ink-2); line-height: 1.35; margin-top: 4px; }
+  .yrs { margin: 14px 0 0; display: grid; gap: 5px; }
+  .yr { display: grid; grid-template-columns: 38px 1fr; align-items: center; gap: 8px; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+  .yr__y { color: var(--ink-2); }
+  .yr__bar { display: flex; align-items: center; gap: 8px; }
+  .yr__fill { height: 14px; border-radius: 0 2px 2px 0; background: var(--grey-4); min-width: 2px; transition: width .5s cubic-bezier(.2,.7,.2,1); }
+  .yr--now .yr__fill { background: var(--blue); }
+  .yr b { font-weight: 600; }
+  .card__txt { font-size: 14px; line-height: 1.45; margin: 12px 0 0; }
+  .card__txt .em { font-weight: 600; }
+  .up { color: var(--red); } .down { color: var(--blue); }
+  .r-chart figcaption.r-chart__sub { margin-bottom: 8px; }
+  @media (max-width: 519px) {
+    .stat__n { font-size: 24px; }
+    .card__name { font-size: 21px; }
+  }
+</style>
+</head>
+<body>
+<main class="radar">
+  <header>
+    <h1 class="r-title">Strade, il Nord taglia i morti. Il Sud no</h1>
+    <p class="r-sub">Morti in incidenti stradali nelle 107 province italiane, anno 2025, a confronto con 2010, 2019 e 2024</p>
+  </header>
+
+  <div class="r-big" id="big" aria-hidden="true">
+    <span class="r-big__num" id="big-num">&nbsp;</span>
+    <span class="r-big__label" id="big-label"></span>
+  </div>
+
+  <figure class="r-chart" id="c-aree">
+    <p class="r-chart__head" id="aree-head"></p>
+    <p class="r-chart__sub">Morti in incidenti stradali, indice 2010 = 100</p>
+    <div id="aree-svg"></div>
+  </figure>
+
+  <figure class="r-chart" id="c-map">
+    <p class="r-chart__head">La mappa delle province</p>
+    <p class="r-chart__sub" id="map-sub"></p>
+    <div class="chips" id="chips" role="group" aria-label="Indicatore da mostrare sulla mappa"></div>
+    <div id="map-svg"></div>
+    <div class="r-legend" id="legend"></div>
+    <div class="card" id="card">
+      <label for="sel" class="sr-only">Scegli una provincia</label>
+      <select id="sel" class="r-select"></select>
+      <div id="card-body"></div>
+    </div>
+    <p class="r-note" id="map-note"></p>
+  </figure>
+
+  <figure class="r-chart" id="c-rank">
+    <p class="r-chart__head">Dove si muore di più, e di meno</p>
+    <p class="r-chart__sub">Province per morti ogni 100.000 abitanti, 2025</p>
+    <div class="chips" id="rank-chips" role="group" aria-label="Classifica"></div>
+    <div id="rank-svg"></div>
+    <p class="r-note" id="rank-note"></p>
+  </figure>
+
+  <footer class="r-foot">
+    <span>Fonte: Istat, Incidenti stradali 2025, appendici statistiche regionali</span>
+    <span>Elaborazione Radar – QN</span>
+  </footer>
+</main>
+
+<script>
+(function () {
+  var R = Radar, fmt = R.fmt;
+  var NUMF = ["morti25","morti24","morti19","morti10","inc25","inc24","inc10","fer25","fer24","fer10","tasso25","im25","var19","var10","var24"];
+  var MINUS = "−";
+  function sgn(v, dec) {
+    if (v == null || isNaN(v)) return "–";
+    var s = v > 0.049 ? "+" : (v < -0.049 ? MINUS : "");
+    return s + fmt(Math.abs(v), dec == null ? 0 : dec) + "%";
+  }
+  var AREA_NAME = { "Nord": "Nord", "Centro": "Centro", "Sud+Isole": "Sud e Isole" };
+  var AREA_COL = { "Nord": "var(--blue)", "Centro": "var(--grey)", "Sud+Isole": "var(--red)" };
+
+  Promise.all([
+    R.loadCSV("../data/province.csv"), R.loadCSV("../data/aree.csv"),
+    R.loadCSV("../data/nazionale.csv"), d3.json("../data/province.geojson")
+  ]).then(function (res) {
+    var P = res[0].map(function (r) { NUMF.forEach(function (k) { r[k] = R.num(r[k]); }); return r; });
+    var byS = {}; P.forEach(function (p) { byS[p.sigla] = p; });
+    var A = res[1].map(function (r) { return { area: r.area, anno: R.num(r.anno), morti: R.num(r.morti), idx: R.num(r.indice_2010_100) }; });
+    var N = {}; res[2].forEach(function (r) { N[R.num(r.anno)] = { morti: R.num(r.morti), inc: R.num(r.incidenti), fer: R.num(r.feriti), tasso: R.num(r.tasso_100k) }; });
+    var GEO = res[3];
+    var TASSO_IT = N[2025].tasso;
+    var LOW = 10;   // sotto questa soglia di morti le variazioni % non sono affidabili
+
+    // ---- Big number ----
+    var chg = N[2025].morti / N[2024].morti - 1;
+    var bigNum = d3.select("#big-num"), f0 = function (v) { return fmt(v, 0); };
+    d3.select("#big-label").text("morti sulle strade nel 2025, " + sgn(chg * 100, 1) + " sul 2024 (" + fmt(N[2024].morti - N[2025].morti, 0) + " in meno)");
+    if (R.reduced) bigNum.text(f0(N[2025].morti));
+    else { bigNum.text(f0(0)); R.onFirstView(document.getElementById("big"), function () { R.countUp(bigNum, N[2025].morti, f0, "play"); }); }
+
+    // ================= 1. Aree: indice 2010 = 100 =================
+    var areas = ["Nord", "Centro", "Sud+Isole"];
+    var series = areas.map(function (a) { return { area: a, pts: A.filter(function (r) { return r.area === a; }).sort(function (x, y) { return x.anno - y.anno; }) }; });
+    function aval(a, y) { return series.filter(function (s) { return s.area === a; })[0].pts.filter(function (p) { return p.anno === y; })[0]; }
+    var v19 = {}; areas.forEach(function (a) { v19[a] = (aval(a, 2025).morti / aval(a, 2019).morti - 1) * 100; });
+    d3.select("#aree-head").text("Dal 2019 il Nord ha ridotto i morti del " + fmt(Math.abs(v19["Nord"]), 0) + "%, il Sud è salito del " + fmt(Math.max(0, v19["Sud+Isole"]), 0) + "%");
+
+    var hostA = document.getElementById("c-aree"), tipA = R.tooltip(hostA);
+    R.dismissOutside(hostA, function () { tipA.hide(); });
+    var YEARS = [2010, 2019, 2024, 2025];
+    R.responsive(hostA, function (W, phase) {
+      var narrow = R.isNarrow(W);
+      var m = { top: 10, right: narrow ? 92 : 118, bottom: 26, left: 34 };
+      var H = narrow ? 250 : 290, iw = W - m.left - m.right, ih = H - m.top - m.bottom;
+      var root = d3.select("#aree-svg"); root.selectAll("*").remove();
+      var svg = root.append("svg").attr("width", W).attr("height", H).attr("role", "img")
+        .attr("aria-label", "Indice dei morti sulle strade, 2010=100: nel 2025 Nord " + fmt(aval("Nord", 2025).idx, 0) + ", Centro " + fmt(aval("Centro", 2025).idx, 0) + ", Sud e Isole " + fmt(aval("Sud+Isole", 2025).idx, 0));
+      svg.append("title").text("Indice dei morti sulle strade per area, 2010=100");
+      var g = svg.append("g").attr("transform", "translate(" + m.left + "," + m.top + ")");
+      var x = d3.scaleLinear().domain([2010, 2025]).range([0, iw]);
+      var y = d3.scaleLinear().domain([55, 105]).range([ih, 0]);
+      var yt = [60, 80, 100];
+      g.append("g").attr("class", "grid").selectAll("line").data(yt).enter().append("line")
+        .attr("x1", 0).attr("x2", iw).attr("y1", y).attr("y2", y);
+      g.append("g").selectAll("text").data(yt).enter().append("text").attr("class", "tick-label")
+        .attr("x", -8).attr("y", function (d) { return y(d) + 4; }).attr("text-anchor", "end").text(function (d) { return d; });
+      var xt = [2010, 2019, 2025];   // 2024 e 2025 sono troppo vicini per due etichette
+      g.append("g").selectAll("text").data(xt).enter().append("text").attr("class", "tick-label")
+        .attr("x", x).attr("y", ih + 18).attr("text-anchor", function (d) { return d === 2010 ? "start" : (d === 2025 ? "end" : "middle"); })
+        .text(function (d) { return narrow ? "’" + String(d).slice(2) : d; });
+      // verticale 2019
+      var an = g.append("g").attr("class", "anno");
+      an.append("line").attr("class", "dash").attr("x1", x(2019)).attr("x2", x(2019)).attr("y1", 0).attr("y2", ih);
+      var at = an.append("text").attr("x", x(2019) + 8).attr("y", 14);
+      at.append("tspan").attr("class", "em").attr("x", x(2019) + 8).text("Dal 2019 al 2025");
+      var lines = [["Nord ", v19["Nord"]], ["Centro ", v19["Centro"]], ["Sud ", v19["Sud+Isole"]]];
+      lines.forEach(function (l, i) { at.append("tspan").attr("x", x(2019) + 8).attr("dy", i === 0 ? 17 : 15).text(l[0] + sgn(l[1], 0)); });
+
+      var line = d3.line().curve(d3.curveMonotoneX).x(function (d) { return x(d.anno); }).y(function (d) { return y(d.idx); });
+      var gl = g.append("g");
+      var paths = gl.selectAll("path").data(series).enter().append("path").attr("class", "mark")
+        .attr("d", function (s) { return line(s.pts); }).style("fill", "none")
+        .style("stroke", function (s) { return AREA_COL[s.area]; }).style("stroke-width", function (s) { return s.area === "Sud+Isole" ? 3 : 2.2; })
+        .style("stroke-linecap", "round");
+      paths.each(function () { this._len = this.getTotalLength(); });
+      R.enter(paths, phase,
+        function (s) { s.style("stroke-dasharray", function () { return this._len + " " + this._len; }).style("stroke-dashoffset", function () { return this._len; }); },
+        function (s) { s.style("stroke-dashoffset", 0); });
+      var dots = gl.selectAll("g.d").data(series).enter().append("g").attr("class", "d");
+      dots.selectAll("circle").data(function (s) { return s.pts.map(function (p) { return { area: s.area, p: p }; }); }).enter().append("circle")
+        .attr("cx", function (d) { return x(d.p.anno); }).attr("cy", function (d) { return y(d.p.idx); })
+        .attr("r", function (d) { return d.p.anno === 2025 ? 4 : 2.6; })
+        .style("fill", function (d) { return d.p.anno === 2025 ? AREA_COL[d.area] : "var(--bg)"; })
+        .style("stroke", function (d) { return AREA_COL[d.area]; }).style("stroke-width", 1.6);
+      // etichette dirette (con anti-sovrapposizione)
+      var labs = series.map(function (s) { var l = s.pts[s.pts.length - 1]; return { area: s.area, y: y(l.idx), v: l.idx }; });
+      labs.sort(function (a, b) { return a.y - b.y; });
+      for (var i = 1; i < labs.length; i++) if (labs[i].y - labs[i - 1].y < 17) labs[i].y = labs[i - 1].y + 17;
+      var lg = g.append("g");
+      labs.forEach(function (l) {
+        var t = lg.append("text").attr("x", iw + 10).attr("y", l.y + 4).attr("class", "series-label").style("fill", l.area === "Sud+Isole" ? "var(--red)" : "var(--ink)");
+        t.append("tspan").text(AREA_NAME[l.area] + " ");
+        t.append("tspan").attr("class", "series-label--sub").style("font-weight", 600).text(fmt(l.v, 0));
+      });
+      if (phase === "pre") { lg.style("opacity", 0); } else if (phase === "play") { lg.style("opacity", 0).transition().delay(R.DUR * .8).duration(300).style("opacity", 1); }
+      // crosshair + tooltip
+      var ch = g.append("line").attr("class", "crosshair").attr("y1", 0).attr("y2", ih).style("display", "none");
+      function pick(ev) {
+        var px = d3.pointer(ev, g.node())[0], yr = x.invert(px);
+        var best = YEARS.reduce(function (a, b) { return Math.abs(b - yr) < Math.abs(a - yr) ? b : a; });
+        ch.attr("x1", x(best)).attr("x2", x(best)).style("display", null);
+        var rows = areas.map(function (a) { var p = aval(a, best); return [AREA_NAME[a], fmt(p.morti, 0) + " morti · " + fmt(p.idx, 0)]; });
+        var note = best === 2019 ? "Morti 2019 ricostruiti dalla variazione % Istat, arrotondati" : "";
+        var bb = hostA.getBoundingClientRect(), sb = svg.node().getBoundingClientRect();
+        tipA.show(R.tipHTML({ title: String(best), rows: rows, note: note }), x(best) + m.left + (sb.left - bb.left), m.top + 40 + (sb.top - bb.top));
+      }
+      g.append("rect").attr("class", "hit").attr("width", iw).attr("height", ih)
+        .on("pointermove", pick).on("pointerdown", pick)
+        .on("pointerleave", function () { ch.style("display", "none"); tipA.hide(); });
+    });
+
+    // ================= 2. Mappa =================
+    var METRICS = [
+      { id: "tasso", chip: "Morti per 100.000 ab.", sub: "Morti in incidenti stradali nel 2025 ogni 100.000 abitanti",
+        val: function (d) { return d.tasso25; }, th: [3.5, 4.5, 5.5, 7],
+        cols: ["--blue-5", "--blue-4", "--blue-3", "--blue-2", "--blue-1"], labs: ["Meno di 3,5", "3,5–4,5", "4,5–5,5", "5,5–7", "Oltre 7"],
+        f: function (v) { return fmt(v, 1); }, unit: "morti ogni 100.000 abitanti" },
+      { id: "im", chip: "Gravità", sub: "Morti ogni 100 incidenti stradali con lesioni, 2025: più è alto, più gli incidenti sono letali",
+        val: function (d) { return d.im25; }, th: [1, 1.5, 2, 3],
+        cols: ["--blue-5", "--blue-4", "--blue-3", "--blue-2", "--blue-1"], labs: ["Meno di 1", "1–1,5", "1,5–2", "2–3", "Oltre 3"],
+        f: function (v) { return fmt(v, 1); }, unit: "morti ogni 100 incidenti" },
+      { id: "v19", chip: "Variazione sul 2019", sub: "Variazione % dei morti, 2025 rispetto al 2019 (l’anno prima della pandemia)",
+        val: function (d) { return d.var19; }, th: [-30, -10, 10, 30], low: true,
+        cols: ["--blue-1", "--blue-3", "--grey-5", "--red-4", "--red-2"], labs: ["Oltre −30%", "da −30% a −10%", "Stabile (±10%)", "da +10% a +30%", "Oltre +30%"],
+        f: function (v) { return sgn(v, 0); }, unit: "morti rispetto al 2019" },
+      { id: "v10", chip: "Variazione sul 2010", sub: "Variazione % dei morti, 2025 rispetto al 2010",
+        val: function (d) { return d.var10; }, th: [-50, -25, 0, 25], low: true,
+        cols: ["--blue-1", "--blue-3", "--blue-5", "--red-4", "--red-2"], labs: ["Oltre −50%", "da −50% a −25%", "da −25% a 0", "da 0 a +25%", "Oltre +25%"],
+        f: function (v) { return sgn(v, 0); }, unit: "morti rispetto al 2010" },
+      { id: "v24", chip: "Variazione sul 2024", sub: "Variazione % dei morti, 2025 rispetto al 2024: su un solo anno i numeri oscillano molto",
+        val: function (d) { return d.var24; }, th: [-30, -10, 10, 30], low: true,
+        cols: ["--blue-1", "--blue-3", "--grey-5", "--red-4", "--red-2"], labs: ["Oltre −30%", "da −30% a −10%", "Stabile (±10%)", "da +10% a +30%", "Oltre +30%"],
+        f: function (v) { return sgn(v, 0); }, unit: "morti rispetto al 2024" }
+    ];
+    var cur = METRICS[0], selected = null;
+    var hostM = document.getElementById("c-map"), tipM = R.tooltip(hostM);
+    R.dismissOutside(hostM, function () { tipM.hide(); });
+    function cls(m, d) { return d3.bisect(m.th, m.val(d)); }
+    function isLow(m, d) { return m.low && d.morti25 < LOW; }
+
+    var chipsM = d3.select("#chips");
+    chipsM.selectAll("button").data(METRICS).enter().append("button").attr("class", "chip").attr("type", "button")
+      .text(function (m) { return m.chip; })
+      .on("click", function (ev, m) { cur = m; syncChips(); drawMap("static"); });
+    function syncChips() {
+      chipsM.selectAll("button").attr("aria-pressed", function (m) { return m === cur ? "true" : "false"; });
+      d3.select("#map-sub").text(cur.sub);
+    }
+    syncChips();
+
+    var sel = d3.select("#sel");
+    sel.append("option").attr("value", "").text("Scegli una provincia…");
+    sel.selectAll("option.p").data(P).enter().append("option").attr("class", "p").attr("value", function (d) { return d.sigla; }).text(function (d) { return d.provincia; });
+    sel.on("change", function () { selected = this.value || null; paintSel(); card(); });
+
+    function paintSel() {
+      d3.selectAll("#map-svg .prov").classed("is-sel", function (d) { return d.properties.sigla === selected; });
+      d3.selectAll("#map-svg .prov").filter(function (d) { return d.properties.sigla === selected; }).raise();
+      sel.property("value", selected || "");
+    }
+
+    var yearsRows = [["2010", "morti10"], ["2019", "morti19"], ["2024", "morti24"], ["2025", "morti25"]];
+    function card() {
+      var body = d3.select("#card-body"); body.html("");
+      if (!selected) {
+        body.append("p").attr("class", "card__empty").text("Tocca una provincia sulla mappa, o sceglila dal menu, per vedere i suoi numeri.");
+        return;
+      }
+      var d = byS[selected];
+      body.append("h3").attr("class", "card__name").text(d.provincia);
+      body.append("p").attr("class", "card__reg").text(d.regione);
+      var st = body.append("div").attr("class", "stats");
+      function stat(n, l, cls) { var s = st.append("div"); s.append("div").attr("class", "stat__n " + (cls || "")).text(n); s.append("div").attr("class", "stat__l").html(l); }
+      stat(fmt(d.morti25, 0), "morti nel 2025<br>(" + sgn(d.var24, 0) + " sul 2024)");
+      stat(fmt(d.tasso25, 1), "morti ogni 100.000 abitanti<br>(Italia " + fmt(TASSO_IT, 1) + ")");
+      stat(fmt(d.im25, 1), "morti ogni 100 incidenti");
+      var mx = d3.max(yearsRows, function (r) { return d[r[1]]; }) || 1;
+      var yr = body.append("div").attr("class", "yrs").attr("aria-label", "Morti per anno");
+      yearsRows.forEach(function (r) {
+        var row = yr.append("div").attr("class", "yr" + (r[0] === "2025" ? " yr--now" : ""));
+        row.append("span").attr("class", "yr__y").text(r[0]);
+        var b = row.append("div").attr("class", "yr__bar");
+        b.append("div").attr("class", "yr__fill").style("width", "0%");
+        b.append("b").text(fmt(d[r[1]], 0));
+        setTimeout(function () { b.select(".yr__fill").style("width", (d[r[1]] / mx * 62) + "%"); }, 20);
+      });
+      var t = body.append("p").attr("class", "card__txt");
+      function chgSpan(v) { return '<span class="em ' + (v > 0.049 ? "up" : (v < -0.049 ? "down" : "")) + '">' + sgn(v, 0) + "</span>"; }
+      t.html("Rispetto al 2019 i morti sono " + chgSpan(d.var19) + " (da " + fmt(d.morti19, 0) + " a " + fmt(d.morti25, 0) + "), rispetto al 2010 " + chgSpan(d.var10) + " (da " + fmt(d.morti10, 0) + ")." +
+        (d.morti25 < LOW ? " Con così pochi casi le variazioni percentuali vanno lette con cautela." : ""));
+    }
+
+    function tipFor(d) {
+      var v = cur.val(d);
+      var rows = [["Morti 2025", fmt(d.morti25, 0)], ["Morti 2024", fmt(d.morti24, 0)], ["Morti 2019", fmt(d.morti19, 0)], ["Morti 2010", fmt(d.morti10, 0)]];
+      if (cur.id !== "tasso") rows.push(["Per 100.000 ab.", fmt(d.tasso25, 1)]);
+      return R.tipHTML({ title: d.provincia + ' <span style="font-weight:400;color:var(--ink-2)">· ' + d.regione + "</span>", value: cur.f(v), unit: cur.unit, rows: rows,
+        note: isLow(cur, d) ? "Meno di " + LOW + " morti: la variazione non è affidabile" : "" });
+    }
+
+    function drawMap(phase) {
+      var W = Math.floor(hostM.getBoundingClientRect().width);
+      if (!W) return;
+      var narrow = R.isNarrow(W);
+      var proj = d3.geoMercator().fitWidth(Math.min(W, 560), GEO);
+      var path = d3.geoPath(proj);
+      var b = path.bounds(GEO), H = Math.ceil(b[1][1]) + 4;
+      var root = d3.select("#map-svg"); root.selectAll("*").remove();
+      var svg = root.append("svg").attr("width", Math.min(W, 560)).attr("height", H).style("margin", "0 auto").attr("role", "img")
+        .attr("aria-label", "Mappa delle province italiane: " + cur.sub);
+      svg.append("title").text("Mappa delle province: " + cur.sub);
+      var defs = svg.append("defs");
+      var pt = defs.append("pattern").attr("id", "hatch").attr("width", 4).attr("height", 4).attr("patternUnits", "userSpaceOnUse").attr("patternTransform", "rotate(45)");
+      pt.append("rect").attr("width", 4).attr("height", 4).style("fill", "var(--bg)");
+      pt.append("line").attr("x1", 0).attr("y1", 0).attr("x2", 0).attr("y2", 4).style("stroke", "var(--grey-3)").style("stroke-width", 1.6);
+      var ps = svg.append("g").selectAll("path").data(GEO.features).enter().append("path").attr("class", "prov mark")
+        .attr("d", path)
+        .style("fill", function (f) { var d = byS[f.properties.sigla]; return isLow(cur, d) ? "url(#hatch)" : "var(--" + cur.cols[cls(cur, d)].slice(2) + ")"; })
+        .attr("aria-label", function (f) { var d = byS[f.properties.sigla]; return d.provincia + ": " + cur.f(cur.val(d)) + " " + cur.unit; });
+      R.enter(ps, phase, function (s) { s.style("opacity", 0); }, function (s) { s.style("opacity", 1); });
+      ps.on("pointerenter", function (ev, f) {
+          var d = byS[f.properties.sigla];
+          ps.classed("is-dimmed", function (g) { return g !== f; });
+          var bb = hostM.getBoundingClientRect(), pb = this.getBoundingClientRect();
+          tipM.show(tipFor(d), pb.left + pb.width / 2 - bb.left, pb.top - bb.top + pb.height / 2);
+        })
+        .on("pointerleave", function () { ps.classed("is-dimmed", false); tipM.hide(); })
+        .on("click", function (ev, f) { selected = f.properties.sigla; paintSel(); card(); });
+      paintSel();
+      // legenda con conteggi
+      var counts = cur.cols.map(function () { return 0; }); var low = 0;
+      P.forEach(function (d) { if (isLow(cur, d)) low++; else counts[cls(cur, d)]++; });
+      var lg = d3.select("#legend"); lg.html("");
+      cur.cols.forEach(function (c, i) {
+        lg.append("span").html('<i class="sw" style="background:var(' + c + ')"></i>' + cur.labs[i] + ' <span class="n">' + counts[i] + "</span>");
+      });
+      if (cur.low) lg.append("span").html('<i class="sw--hatch2"></i>Meno di ' + LOW + ' morti <span class="n">' + low + "</span>");
+    }
+
+    R.responsive(hostM, function (W, phase) { drawMap(phase); });
+    card();
+    d3.select("#map-note").text("Il numero accanto a ogni classe è quello delle province che vi rientrano. I morti del 2019 sono ricostruiti dalla variazione percentuale pubblicata dall’Istat e arrotondati. Le province con meno di " + LOW + " morti nel 2025 sono tratteggiate quando si guardano le variazioni, perché pochi casi bastano a ribaltare la percentuale.");
+
+    // ================= 3. Classifica =================
+    var RANKS = [
+      { id: "alto", chip: "Tasso più alto", pick: function () { return P.slice().sort(function (a, b) { return b.tasso25 - a.tasso25; }).slice(0, 10); } },
+      { id: "basso", chip: "Tasso più basso", pick: function () { return P.filter(function (d) { return d.morti25 >= 15; }).sort(function (a, b) { return a.tasso25 - b.tasso25; }).slice(0, 10); } }
+    ];
+    var rk = RANKS[0];
+    var chipsR = d3.select("#rank-chips");
+    chipsR.selectAll("button").data(RANKS).enter().append("button").attr("class", "chip").attr("type", "button").text(function (r) { return r.chip; })
+      .on("click", function (ev, r) { rk = r; syncR(); drawRank("static"); });
+    function syncR() {
+      chipsR.selectAll("button").attr("aria-pressed", function (r) { return r === rk ? "true" : "false"; });
+      d3.select("#rank-note").text(rk.id === "basso" ? "Nella classifica dei tassi più bassi sono escluse le province con meno di 15 morti nel 2025, dove poche vittime in più o in meno cambiano molto il risultato." : "Il tasso è calcolato sui residenti. Province turistiche o di forte transito possono avere un valore più alto del reale rischio per chi ci vive.");
+    }
+    syncR();
+    var hostR = document.getElementById("c-rank"), tipR = R.tooltip(hostR);
+    R.dismissOutside(hostR, function () { tipR.hide(); });
+    function drawRank(phase) {
+      var W = Math.floor(hostR.getBoundingClientRect().width); if (!W) return;
+      var narrow = R.isNarrow(W), data = rk.pick();
+      var rowH = 28, m = { top: 22, right: narrow ? 70 : 118, bottom: 4, left: narrow ? 100 : 128 };
+      var H = m.top + rowH * data.length + m.bottom, iw = W - m.left - m.right;
+      var root = d3.select("#rank-svg"); root.selectAll("*").remove();
+      var svg = root.append("svg").attr("width", W).attr("height", H).attr("role", "img")
+        .attr("aria-label", "Classifica delle province per morti ogni 100.000 abitanti: " + data.map(function (d) { return d.provincia + " " + fmt(d.tasso25, 1); }).join(", "));
+      svg.append("title").text("Province per tasso di mortalità stradale");
+      var mx = d3.max(P, function (d) { return d.tasso25; });
+      var x = d3.scaleLinear().domain([0, Math.max(mx, TASSO_IT * 1.1)]).range([0, iw]);
+      var g = svg.append("g").attr("transform", "translate(" + m.left + "," + m.top + ")");
+      var rows = g.selectAll("g.row").data(data).enter().append("g").attr("class", "row mark").attr("transform", function (d, i) { return "translate(0," + i * rowH + ")"; });
+      rows.append("text").attr("class", "series-label").style("font-weight", 500).attr("x", -8).attr("y", rowH / 2 + 1).attr("dy", ".32em").attr("text-anchor", "end")
+        .text(function (d) { var s = d.provincia; return narrow && s.length > 15 ? s.slice(0, 14) + "…" : s; });
+      var bars = rows.append("path").attr("d", function (d) { return R.barPathH(0, 4, x(d.tasso25), rowH - 8, 2); })
+        .style("fill", function (d, i) { return rk.id === "alto" && i === 0 ? "var(--red)" : "var(--blue)"; });
+      R.enter(bars, phase, function (s) { s.style("opacity", 0); }, function (s) { s.style("opacity", 1); });
+      rows.append("text").attr("class", "val-label").attr("x", function (d) { return x(d.tasso25) + 7; }).attr("y", rowH / 2 + 1).attr("dy", ".32em")
+        .each(function (d) { var t = d3.select(this); t.append("tspan").text(fmt(d.tasso25, 1)); if (!narrow) t.append("tspan").attr("class", "val-label--muted").style("font-weight", 400).style("fill", "var(--ink-2)").text("  " + d.morti25 + " morti"); });
+      // linea Italia
+      var ia = g.append("g").attr("class", "anno");
+      ia.append("line").attr("class", "dash").attr("x1", x(TASSO_IT)).attr("x2", x(TASSO_IT)).attr("y1", -6).attr("y2", rowH * data.length);
+      ia.append("text").attr("x", x(TASSO_IT)).attr("y", -10).attr("text-anchor", "middle").style("font-weight", 600).text("Italia " + fmt(TASSO_IT, 1));
+      rows.append("rect").attr("class", "hit").attr("x", -m.left).attr("width", W).attr("height", rowH)
+        .on("pointerenter", function (ev, d) {
+          var bb = hostR.getBoundingClientRect(), pb = this.getBoundingClientRect();
+          tipR.show(R.tipHTML({ title: d.provincia + ' <span style="font-weight:400;color:var(--ink-2)">· ' + d.regione + "</span>", value: fmt(d.tasso25, 1), unit: "morti ogni 100.000 ab.",
+            rows: [["Morti 2025", fmt(d.morti25, 0)], ["Sul 2019", d.morti25 < LOW ? "pochi casi" : sgn(d.var19, 0)], ["Sul 2010", d.morti25 < LOW ? "pochi casi" : sgn(d.var10, 0)]] }), m.left + Math.min(x(d.tasso25), iw), m.top + (data.indexOf(d)) * rowH + (pb.top - bb.top - m.top - data.indexOf(d) * rowH) * 0);
+        })
+        .on("pointerleave", function () { tipR.hide(); });
+    }
+    R.responsive(hostR, function (W, phase) { drawRank(phase); });
+  }).catch(function (e) { console.error(e); if (R.fail) R.fail(e); });
+})();
+</script>
+</body>
+</html>
