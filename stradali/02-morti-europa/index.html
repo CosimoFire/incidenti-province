@@ -74,7 +74,6 @@
 
 <figure class="r-chart" id="c-eu">
     <div id="eu-map"></div>
-    <div class="r-key" id="eu-key"></div>
     <p class="r-note">I dati sono quelli dell’indicatore Eurostat sdg_11_40, che raccoglie le cifre della Commissione europea: morti entro 30 giorni dall’incidente, divisi per la popolazione media dell’anno. L’ultimo anno disponibile su Eurostat è il 2024. Per il 2025 la Commissione indica una media Ue di 43 morti per milione (51 nel 2019): 71 in Bulgaria, 68 in Romania, 65 in Croazia, 24 in Danimarca e 19 in Svezia; per l’Italia circa 49 (dato preliminare). Norvegia, Svizzera e Islanda non fanno parte dell’Ue e sono mostrate con un colore più tenue. Nei Paesi piccoli, come Malta, Lussemburgo e Islanda, pochi casi spostano molto il valore.</p>
   </figure>
 
@@ -168,9 +167,6 @@
         .on("pointerleave", function () { live.classed("is-dimmed", false); tipE.hide(); });
       live.filter(function (f) { return f.properties.c === "IT"; }).style("stroke", "var(--ink)").style("stroke-width", 1.6).raise();
       R.enter(ps, phase, function (s) { s.style("opacity", 0); }, function (s) { s.style("opacity", function (f) { var r = EBY[f.properties.c]; return r && !r.eu ? 0.55 : 1; }); });
-      var counts = em.cols.map(function () { return 0; }); EU27.forEach(function (r) { counts[ecls(r)]++; });
-      var key = d3.select("#eu-key"); key.selectAll("*").remove();
-      if (CSE) contLegend(key, CSE, em.th, em.f, "Morti ogni milione di abitanti", W); else em.cols.forEach(function (c, i) { key.append("span").html('<i class="sw" style="background:var(' + c + ')"></i>' + em.labs[i] + ' <span class="n">' + counts[i] + "</span>"); });
     }
     R.responsive(hostE, function (W, phase) { drawEu(phase); });
   }).catch(function (e) { console.error(e); R.fail(document.querySelector(".radar"), e); });
