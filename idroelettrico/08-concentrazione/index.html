@@ -32,7 +32,7 @@
 <body>
 <main class="radar">
   <header>
-    <h1 class="r-title" id="tit">Il 6% delle centrali produce il 69% dell'energia idroelettrica</h1>
+    <h1 class="r-title" id="tit">Il 6% delle centrali fa il 69% dell'energia</h1>
     <p class="r-sub">Centrali idroelettriche in Italia divise per potenza in megawatt (MW), quota sul totale nel 2025</p>
   </header>
   <figure class="r-chart cz" id="g"></figure>
@@ -56,7 +56,7 @@
     var TA = d3.sum(data, function (d) { return d.a; }), TB = d3.sum(data, function (d) { return d.b; });
     data.forEach(function (d) { d.pa = d.a / TA; d.pb = d.b / TB; });
     var big = data[0];
-    document.getElementById("tit").textContent = "Il " + R.pct(big.pa, 0) + " delle centrali produce il " + R.pct(big.pb, 0) + " dell'energia idroelettrica";
+    document.getElementById("tit").textContent = "Il " + R.pct(big.pa, 0) + " delle centrali fa il " + R.pct(big.pb, 0) + " dell'energia";
 
     var host = document.getElementById("g"), tip = R.tooltip(host), sel = null;
     function light(d) { if (sel) sel.classed("is-dimmed", function (q) { return d && q !== d; }).classed("is-on", function (q) { return q === d; }); }

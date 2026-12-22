@@ -79,7 +79,7 @@ html, body {
    Dimensioni in vw (larghezza dell'iframe) con minimo e massimo; mai vh dentro un iframe,
    perché l'altezza dell'iframe dipende dal contenuto e si innescherebbe un ciclo. */
 .radar > header {
-  --title-size: clamp(26px, 6vw, 32.8px);
+  --title-size: clamp(26px, 4.8vw, 32.8px);
   --logo-h: clamp(16px, 3.2vw, 24px);
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -99,7 +99,7 @@ html, body {
 }
 .r-title {
   font-family: var(--font-title);
-  font-size: var(--title-size, clamp(26px, 6vw, 32.8px));
+  font-size: var(--title-size, clamp(26px, 4.8vw, 32.8px));
   line-height: 1.05;
   font-weight: 700;
   letter-spacing: -0.005em;
