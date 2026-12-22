@@ -1,11 +1,11 @@
 Centrale;Provincia;Regione;Potenza (MW);Produzione media annua (GWh);Tipo;Gestore;Disegno
-Entracque;Cuneo;Piemonte;1180;430;Con pompaggio;Enel Green Power;entracque
-Roncovalgrande;Varese;Lombardia;1040;408;Con pompaggio;Enel Green Power;roncovalgrande
-Presenzano;Caserta;Campania;1000;300;Con pompaggio;Enel Green Power;presenzano
-Edolo;Brescia;Lombardia;977,6;390;Con pompaggio;Enel Green Power;edolo
-San Fiorano;Brescia;Lombardia;570,3;347,8;Con pompaggio;Enel Green Power;san-fiorano
+Entracque;Cuneo;Piemonte;1180;430;A serbatoio, con pompaggio;Enel Green Power;entracque
+Roncovalgrande;Varese;Lombardia;1040;408;A serbatoio, con pompaggio;Enel Green Power;roncovalgrande
+Presenzano;Caserta;Campania;1000;300;A serbatoio, con pompaggio;Enel Green Power;presenzano
+Edolo;Brescia;Lombardia;977,6;390;A serbatoio, con pompaggio;Enel Green Power;edolo
+San Fiorano;Brescia;Lombardia;570,3;347,8;A serbatoio, con pompaggio;Enel Green Power;san-fiorano
 Grosio;Sondrio;Lombardia;431;900;A bacino;A2A;grosio
-Santa Massenza;Trento;Trentino-Alto Adige;350;783,1;Con pompaggio;Hydro Dolomiti Energia;santa-massenza
+Santa Massenza;Trento;Trentino-Alto Adige;350;783,1;A serbatoio, con pompaggio;Hydro Dolomiti Energia;santa-massenza
 Soverzene;Belluno;Veneto;221,5;722,2;A serbatoio;Enel Green Power;soverzene
 Cardano;Bolzano;Trentino-Alto Adige;165;620;Ad acqua fluente;Alperia;cardano
 Mese;Sondrio;Lombardia;172,6;523;A bacino;A2A;mese
