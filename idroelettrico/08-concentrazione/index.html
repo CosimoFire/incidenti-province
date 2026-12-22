@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quanto è concentrata la produzione idroelettrica – Radar QN</title>
+<meta name="description" content="Due colonne a confronto: quota di centrali e quota di energia prodotta per classe di potenza, collegate da fasce colorate">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
+<link rel="stylesheet" href="../assets/radar.css">
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="../assets/radar.js"></script>
+<style>
+.r-foot a { color: inherit; }
+.cz text { pointer-events: none; }
+.cz .cl { cursor: pointer; outline: none; }
+.cz .cl:focus-visible .seg { stroke: var(--ink); stroke-width: 2; }
+.cz .p { font-weight: 700; letter-spacing: -.02em; }
+.cz .band { opacity: .2; transition: opacity 180ms ease; }
+.cz .cl.is-on .band { opacity: .38; }
+.cz .edge { fill: none; stroke-width: 1.25; }
+.cz .hd { font-size: 14px; font-weight: 600; fill: var(--ink); }
+.cz .hs { font-size: 13px; fill: var(--ink-2); }
+.cz .nm { font-size: 14px; font-weight: 600; fill: var(--ink); paint-order: stroke; stroke: var(--bg); stroke-width: 4px; stroke-linejoin: round; }
+</style>
+</head>
+<body>
+<main class="radar">
+  <header>
+    <h1 class="r-title" id="tit">Il 6% delle centrali produce il 69% dell'energia idroelettrica</h1>
+    <p class="r-sub">Centrali idroelettriche in Italia divise per potenza in megawatt (MW), quota sul totale nel 2025</p>
+  </header>
+  <figure class="r-chart cz" id="g"></figure>
+  <p class="r-note">La potenza dice quanto una centrale può dare al massimo in un dato momento. Sono i dati di Terna sulle fonti rinnovabili, che non comprendono i pompaggi: per questo i totali di centrali ed energia sono un po' più bassi di quelli complessivi</p>
+  <footer class="r-foot">
+    <span>Fonte: Terna, <a href="https://download.terna.it/terna/03_IMPIANTI%20DI%20GENERAZIONE_new_8def475d1d0fd18.pdf" target="_blank" rel="noopener">Impianti di generazione 2025</a> e <a href="https://download.terna.it/terna/05_PRODUZIONE_8df127663b30d60.pdf" target="_blank" rel="noopener">Produzione 2025</a></span>
+    <span>Elaborazione Radar – QN</span>
+  </footer>
+</main>
+<script>
+(function () {
+  var R = Radar, fmt = R.fmt, f0 = function (v) { return fmt(v, 0); };
+  // colore del gruppo e del testo sopra, dal più grande al più piccolo
+  var ST = [
+    { c: "var(--red)", t: "var(--bg)" },
+    { c: "var(--blue-2)", t: "var(--bg)" },
+    { c: "var(--grey-3)", t: "var(--on-light)" }
+  ];
+  R.loadCSV("../data/classi-potenza-2025.csv").then(function (rows) {
+    var data = rows.map(function (r, i) { return { n: r["Potenza"], a: R.num(r["Centrali"]), b: R.num(r["Produzione (GWh)"]), s: ST[i] }; });
+    var TA = d3.sum(data, function (d) { return d.a; }), TB = d3.sum(data, function (d) { return d.b; });
+    data.forEach(function (d) { d.pa = d.a / TA; d.pb = d.b / TB; });
+    var big = data[0];
+    document.getElementById("tit").textContent = "Il " + R.pct(big.pa, 0) + " delle centrali produce il " + R.pct(big.pb, 0) + " dell'energia idroelettrica";
+
+    var host = document.getElementById("g"), tip = R.tooltip(host), sel = null;
+    function light(d) { if (sel) sel.classed("is-dimmed", function (q) { return d && q !== d; }).classed("is-on", function (q) { return q === d; }); }
+    function off() { tip.hide(); light(null); }
+
+    R.responsive(host, function (W, phase) {
+      var nar = R.isNarrow(W), H = nar ? 400 : 420, top = 48, G = 2;
+      var cw = nar ? Math.round(W * 0.31) : 190, xb = W - cw;
+      function stack(k) { // posizioni in verticale, con 2px di spazio tra i segmenti
+        var y = 0;
+        return data.map(function (d, i) { var h = d[k] * H, o = { y: top + y, h: h - (i < data.length - 1 ? G : 0) }; y += h; return o; });
+      }
+      var A = stack("pa"), B = stack("pb"), x0 = cw + 3, x1 = xb - 3, m = (x0 + x1) / 2;
+      function edge(ya, yb) { return "M" + x0 + "," + ya + "C" + m + "," + ya + " " + m + "," + yb + " " + x1 + "," + yb; }
+      function band(i) {
+        var a = A[i], b = B[i];
+        return edge(a.y, b.y) + "V" + (b.y + b.h) + "C" + m + "," + (b.y + b.h) + " " + m + "," + (a.y + a.h) + " " + x0 + "," + (a.y + a.h) + "Z";
+      }
+      d3.select(host).select("svg").remove();
+      var svg = d3.select(host).insert("svg", ".r-tip").attr("width", W).attr("height", top + H).attr("role", "img")
+        .attr("aria-label", data.map(function (d) { return d.n + ": " + f0(d.a) + " centrali, il " + R.pct(d.pa) + ", e " + R.pct(d.pb) + " della produzione"; }).join("; ") + ".");
+      svg.append("title").text("Quota di centrali e quota di produzione per classe di potenza");
+
+      [[0, "start", "Centrali", f0(TA) + " in tutto"], [W, "end", "Energia prodotta", f0(TB) + " GWh"]].forEach(function (h) {
+        svg.append("text").attr("class", "hd").attr("x", h[0]).attr("y", 14).attr("text-anchor", h[1]).text(h[2]);
+        svg.append("text").attr("class", "hs").attr("x", h[0]).attr("y", 33).attr("text-anchor", h[1]).text(h[3]);
+      });
+
+      sel = svg.append("g").selectAll("g").data(data).join("g").attr("class", "cl mark").attr("tabindex", 0)
+        .attr("role", "button").attr("aria-label", function (d) { return d.n + ", mostra i dati"; });
+      sel.each(function (d, i) {
+        var g = d3.select(this), a = A[i], b = B[i];
+        var link = g.append("g");
+        link.append("path").attr("class", "band").attr("d", band(i)).style("fill", d.s.c);
+        link.append("path").attr("class", "edge").attr("d", edge(a.y, b.y)).style("stroke", d.s.c);
+        link.append("path").attr("class", "edge").attr("d", edge(a.y + a.h, b.y + b.h)).style("stroke", d.s.c);
+        // i nomi stanno dove la fascia è più larga: in alto a destra, al centro, in basso a sinistra
+        var N = [{ x: x1 - 8, y: top + 22, k: "end" }, { x: m, y: (a.y + a.h / 2 + b.y + b.h / 2) / 2, k: "middle" }, { x: x0 + 8, y: top + H - 22, k: "start" }][i];
+        link.append("text").attr("class", "nm").attr("x", N.x).attr("y", N.y).attr("dy", ".36em").attr("text-anchor", N.k).text(d.n.replace("Da 1 a 10", "1-10"));
+        R.enter(link, phase, function (s) { s.style("opacity", 0); }, function (s) { s.style("opacity", 1); }, R.DUR * 0.8);
+
+        [[0, a, d.pa, f0(d.a), "centrali"], [xb, b, d.pb, f0(d.b), "GWh"]].forEach(function (c) {
+          var q = c[1], r = g.append("rect").attr("class", "seg").attr("rx", 2).attr("x", c[0]).attr("width", cw).style("fill", d.s.c);
+          R.enter(r, phase, function (s) { s.attr("y", top).attr("height", 0); }, function (s) { s.attr("y", q.y).attr("height", q.h); });
+          var t = g.append("g"), x = c[0] + (nar ? 8 : 12);
+          if (q.h > 56) {
+            var big = t.append("text").attr("class", "p").attr("x", x).attr("y", q.y + 34).style("font-size", "28px").style("fill", d.s.t);
+            R.countUp(big, c[2], function (v) { return R.pct(v, 0); }, phase);
+            t.append("text").attr("x", x).attr("y", q.y + 54).style("font-size", "13px").style("fill", d.s.t).text(c[3] + " " + c[4]);
+          } else {
+            var l = t.append("text").attr("x", x).attr("y", q.y + q.h / 2).attr("dy", ".36em").style("fill", d.s.t).style("font-size", "13px");
+            l.append("tspan").attr("font-weight", 700).style("font-size", "16px").text(R.pct(c[2], 0));
+            l.append("tspan").attr("dx", nar ? 5 : 8).text(c[3] + (nar ? "" : " " + c[4]));
+          }
+          R.enter(t, phase, function (s) { s.style("opacity", 0); }, function (s) { s.style("opacity", 1); }, R.DUR * 0.5);
+        });
+      });
+
+      function open(d, x, y) {
+        light(d);
+        tip.show(R.tipHTML({ title: d.n, value: R.pct(d.pb), unit: "della produzione",
+          rows: [["Centrali", f0(d.a) + " (" + R.pct(d.pa) + ")"], ["Energia prodotta", f0(d.b) + " GWh"], ["Media per centrale", fmt(d.b / d.a, 1) + " GWh"]] }), x, y);
+      }
+      sel.on("pointerenter pointermove pointerdown", function (ev, d) { var p = d3.pointer(ev, host); open(d, p[0], p[1]); })
+        .on("pointerleave", function (ev) { if (ev.pointerType === "mouse") off(); })
+        .on("focus", function (ev, d) { if (this.matches(":focus-visible")) { var i = data.indexOf(d); open(d, m, (A[i].y + B[i].y) / 2 + 40); } })
+        .on("blur", off);
+    });
+    R.dismissOutside(host, off);
+  }).catch(function (e) { R.fail("#g", e); });
+})();
+</script>
+</body>
+</html>
