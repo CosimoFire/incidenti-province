@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Le centrali più potenti e quelle che producono di più – Radar QN</title>
+<meta name="description" content="Due classifiche da cinque centrali, ognuna con la sua illustrazione e la scheda dei dati">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
+<link rel="stylesheet" href="../assets/radar.css">
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="../assets/radar.js"></script>
+<style>
+.r-foot a, .r-note a { color: inherit; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 22px 0 14px; }
+.chip {
+  font: 500 14px/1 var(--sans); color: var(--ink-2); background: transparent; min-height: 40px;
+  border: 1px solid var(--rule); border-radius: 999px; padding: 8px 18px; cursor: pointer;
+}
+.chip:hover { color: var(--ink); border-color: var(--grey-3); }
+.chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+.chip:focus-visible, .row:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.cen { list-style: none; margin: 14px 0 0; padding: 0; --r: 50px; --k: 146px; --med: var(--blue-5); }
+:root[data-theme="dark"] .cen { --med: var(--blue-1); }
+.cen li { border-top: 1px solid var(--rule); }
+.row {
+  display: grid; grid-template-columns: 26px 172px minmax(0, 1fr); align-items: center; width: 100%; padding: 7px 0;
+  font: inherit; color: inherit; text-align: left; background: none; border: 0; cursor: pointer;
+}
+.rk { font-size: 14px; font-weight: 600; color: var(--ink-2); }
+.nm b { display: block; font-size: 16px; font-weight: 600; line-height: 1.2; }
+.nm small { display: block; font-size: 13px; line-height: 1.35; color: var(--ink-2); }
+.tr { display: flex; align-items: center; }
+.tr u { flex: none; height: 20px; width: calc((100% - var(--k)) * var(--p)); background: var(--blue); }
+.med { flex: none; border-radius: 50%; border: 3px solid var(--blue); background: var(--med); display: block; }
+.tr .med { width: calc(var(--r) * 2); height: calc(var(--r) * 2); margin-left: calc(var(--r) * -1); transition: transform 180ms ease; }
+.row:hover .med, .row:focus-visible .med { transform: scale(1.07); }
+.tr em { font-style: normal; font-size: 14px; font-weight: 600; white-space: nowrap; padding-left: 9px; font-variant-numeric: tabular-nums; }
+.card { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 28px; align-items: center; padding: 10px 0 24px 26px; }
+.card[hidden] { display: none; }
+.card .med { width: 100%; height: auto; aspect-ratio: 1; }
+.card dl { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 18px; margin: 0; }
+.card dt { font-size: 12px; color: var(--ink-2); line-height: 1.35; }
+.card dd { margin: 3px 0 0; font-size: 15px; font-weight: 600; line-height: 1.3; }
+.card dd.n { font-size: 28px; font-weight: 700; letter-spacing: -.02em; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.card dd.n small { font-size: 14px; font-weight: 500; letter-spacing: 0; color: var(--ink-2); }
+.r-note + .r-note { margin-top: 6px; }
+@media (max-width: 559px) {
+  .cen { --r: 41px; --k: 132px; }
+  .row { grid-template-columns: 22px minmax(0, 1fr); row-gap: 4px; padding: 11px 0 8px; }
+  .tr { grid-column: 1 / -1; }
+  .card { grid-template-columns: 1fr; gap: 18px; padding: 6px 0 22px; }
+  .card .med { width: min(230px, 74%); margin: 0 auto; }
+}
+@media (prefers-reduced-motion: reduce) { .tr .med { transition: none; } }
+</style>
+</head>
+<body>
+<main class="radar">
+  <header>
+    <h1 class="r-title">Le centrali più potenti non sono quelle che producono di più</h1>
+    <p class="r-sub">Le prime cinque centrali idroelettriche italiane per potenza e per produzione. Tocca una centrale per aprire la scheda</p>
+  </header>
+  <div class="chips" id="chips" role="group" aria-label="Scegli la classifica"></div>
+  <p class="r-chart__head" id="head" aria-live="polite"></p>
+  <p class="r-chart__sub" id="sub"></p>
+  <ol class="cen" id="list"></ol>
+  <p class="r-note">La produzione è una media di più anni e la classifica conta solo gli impianti di cui RSE indica il dato. Per Presenzano vale la nota di RSE, circa 300 GWh</p>
+  <p class="r-note">Enel indica valori più bassi per <a href="https://www.enelgreenpower.com/our-projects/operating/soverzene-hydroelectric-power-plant" target="_blank" rel="noopener">Soverzene</a>, 662 GWh, e per <a href="https://www.enelgreenpower.com/our-projects/operating/edolo-hydroelectric-plant" target="_blank" rel="noopener">Edolo</a>, 329 GWh</p>
+  <footer class="r-foot">
+    <span>Fonte: <a href="https://atlanteintegrato.rse-web.it" target="_blank" rel="noopener">RSE, Atlante Integrato</a>, dati al 31 dicembre 2024</span>
+    <span>Elaborazione Radar – QN</span>
+  </footer>
+</main>
+<script>
+(function () {
+  var R = Radar, fmt = R.fmt;
+  var M = [
+    { k: "mw", b: "Potenza", u: "MW", h: "Le cinque più potenti", s: "Potenza in megawatt (MW): quanto può dare la centrale al massimo, in un dato momento" },
+    { k: "gwh", b: "Produzione", u: "GWh", h: "Le cinque che producono di più", s: "Produzione media annua in gigawattora (GWh): quanta energia dà la centrale in un anno" }
+  ];
+  function val(v) { return fmt(v, v % 1 ? 1 : 0); }
+
+  R.loadCSV("../data/centrali.csv").then(function (rows) {
+    var data = rows.map(function (r) {
+      return { n: r["Centrale"], p: r["Provincia"], r: r["Regione"], mw: R.num(r["Potenza (MW)"]), gwh: R.num(r["Produzione media annua (GWh)"]), t: r["Tipo"], g: r["Gestore"], d: "../assets/disegni/" + r["Disegno"] + ".svg" };
+    });
+    var list = d3.select("#list"), open = null;
+
+    d3.select("#chips").selectAll("button").data(M).join("button").attr("type", "button").attr("class", "chip")
+      .text(function (m) { return m.b; }).on("click", function (ev, m) { show(m, true); });
+
+    function show(m, move) {
+      open = null;
+      d3.select("#chips").selectAll("button").attr("aria-pressed", function (q) { return String(q === m); });
+      d3.select("#head").text(m.h); d3.select("#sub").text(m.s);
+      var top = data.slice().sort(function (a, b) { return b[m.k] - a[m.k]; }).slice(0, 5), max = top[0][m.k];
+      list.html("");
+      var li = list.selectAll("li").data(top).join("li").attr("class", "mark");
+      var row = li.append("button").attr("type", "button").attr("class", "row").attr("aria-expanded", "false")
+        .html(function (d, i) {
+          return '<span class="rk">' + (i + 1) + '</span><span class="nm"><b>' + d.n + "</b><small>" + d.p + ", " + d.r.replace("-", "\u2011") + '</small></span>' +
+            '<span class="tr"><u></u><img class="med" alt="" src="' + d.d + '"><em>' + val(d[m.k]) + " " + m.u + "</em></span>";
+        });
+      li.append("div").attr("class", "card").attr("hidden", "").html(function (d) {
+        return '<img class="med" alt="Illustrazione della centrale di ' + d.n + '" src="' + d.d + '"><dl>' +
+          '<div><dt>Potenza</dt><dd class="n">' + val(d.mw) + " <small>MW</small></dd></div>" +
+          '<div><dt>Produzione media annua</dt><dd class="n">' + (d.n === "Presenzano" ? "<small>circa</small> " : "") + val(d.gwh) + " <small>GWh</small></dd></div>" +
+          "<div><dt>Tipo di centrale</dt><dd>" + d.t + "</dd></div><div><dt>Gestore</dt><dd>" + d.g + "</dd></div></dl>";
+      });
+      row.on("click", function (ev, d) {
+        open = open === d ? null : d;
+        li.select(".card").each(function (q) { this.hidden = q !== open; });
+        row.attr("aria-expanded", function (q) { return String(q === open); });
+        R.scheduleHeight();
+      }).on("pointerenter", function (ev, d) {
+        if (ev.pointerType === "mouse" && !open) li.classed("is-dimmed", function (q) { return q !== d; });
+      }).on("pointerleave click.dim", function () { li.classed("is-dimmed", false); });
+
+      // le barre crescono al primo ingresso e a ogni cambio di classifica
+      var u = li.select("u");
+      function set(t) { u.each(function (d) { this.style.setProperty("--p", d[m.k] / max * t); }); }
+      function play() { list.transition().duration(R.DUR).ease(R.EASE).tween("p", function () { return set; }); }
+      if (R.reduced) set(1);
+      else { set(0.0001); if (move) play(); else R.onFirstView(list.node(), play); }
+      R.scheduleHeight();
+    }
+    show(M[0], false);
+  }).catch(function (e) { R.fail(".radar", e); });
+})();
+</script>
+</body>
+</html>

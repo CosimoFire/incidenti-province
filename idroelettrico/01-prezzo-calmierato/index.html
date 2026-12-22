@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Come funziona il prezzo calmierato dell'idroelettrico – Radar QN</title>
+<meta name="description" content="Diagramma interattivo: spostando il prezzo di mercato si vede quando il GSE incassa la differenza e quando la copre">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
+<link rel="stylesheet" href="../assets/radar.css">
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="../assets/radar.js"></script>
+<style>
+.r-foot a { color: inherit; }
+.gse { font-size: 14px; line-height: 1.45; margin: 12px 0 0; }
+.flow { margin: 26px 0 0; text-align: center; }
+.bx { border: 1px solid var(--grey-4); border-radius: 2px; padding: 16px 18px; font-size: 14px; line-height: 1.4; color: var(--ink-2); text-wrap: balance; }
+.bx b { display: block; font-size: 16px; font-weight: 600; line-height: 1.25; color: var(--ink); margin-bottom: 4px; }
+.bx em { white-space: nowrap; color: var(--ink); }
+.bx--gse { border-color: var(--blue); border-top-width: 4px; padding-top: 13px; }
+.bx--mer { border-top-width: 4px; padding-top: 13px; border-top-color: var(--grey-3); }
+.mid { width: calc(50% + 90px); margin: 0 auto; }
+.two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 20px; }
+.ln { display: block; width: 100%; height: 38px; overflow: visible; }
+.ln path { fill: none; stroke: var(--grey-3); stroke-width: 1.25; }
+.ln .q { stroke: var(--blue); stroke-width: 2; }
+.ln .d { stroke-dasharray: 2 4; }
+/* il cursore del prezzo di mercato */
+.mk { position: relative; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); padding: 16px 0 14px; }
+.mk__t { font-size: 14px; font-weight: 600; margin: 0; text-wrap: balance; }
+.mk__s { font-size: 13px; color: var(--ink-2); margin: 2px 0 8px; }
+.mk__w { position: relative; }
+.mk svg { display: block; overflow: visible; font-variant-numeric: tabular-nums; }
+.mk input {
+  position: absolute; left: 0; top: 24px; width: 100%; height: 48px; margin: 0; opacity: 0; cursor: ew-resize; touch-action: pan-y;
+}
+.mk input:focus-visible + svg .knob { stroke: var(--ink); stroke-width: 3; }
+.res { border: 0; padding: 14px 8px 4px; font-size: 14px; line-height: 1.4; color: var(--ink-2); text-wrap: balance; transition: opacity 180ms ease; }
+.res b { display: block; font-size: 16px; font-weight: 600; color: var(--ink); }
+.res strong { display: block; font-size: 40px; line-height: 1.15; font-weight: 700; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.res .hi { color: var(--blue); } .res .lo { color: var(--red); }
+.out { border: 1px dashed var(--grey-3); border-radius: 2px; padding: 14px 16px; font-size: 14px; line-height: 1.4; color: var(--ink-2); text-wrap: balance; transition: opacity 180ms ease; }
+.out b { display: block; font-size: 15px; font-weight: 600; line-height: 1.25; color: var(--ink); margin-bottom: 4px; }
+.is-off { opacity: .42; }
+@media (max-width: 559px) {
+  .mid { width: 100%; } .two { gap: 0 10px; } .bx, .out { padding-left: 10px; padding-right: 10px; } .res { padding: 12px 2px 4px; } .res strong { font-size: 32px; }
+}
+</style>
+</head>
+<body>
+<main class="radar">
+  <header>
+    <h1 class="r-title">Come funziona il prezzo calmierato dell'idroelettrico</h1>
+    <p class="r-sub">Chi gestisce una centrale deve vendere una quota dell'energia al GSE a un prezzo fisso, di solito più basso di quello di mercato</p>
+  </header>
+  <p class="gse"><b>Il GSE</b>, Gestore dei servizi energetici, è la società pubblica del ministero dell'Economia che gestisce gli incentivi alle energie rinnovabili</p>
+  <div class="flow">
+    <div class="bx mid"><b>La centrale produce energia</b>La gestisce una società che ha ottenuto la concessione</div>
+    <svg class="ln" id="l1" aria-hidden="true"></svg>
+    <div class="two">
+      <div class="bx bx--gse"><b>Una quota a prezzo fisso</b>Venduta al GSE con un <em>contratto a due vie</em>, a 65&#8288;-&#8288;70&nbsp;euro al megawattora secondo le stime</div>
+      <div class="bx bx--mer"><b>Il resto a prezzo di mercato</b>Venduto al prezzo del momento, che può salire o scendere rispetto a quello fisso</div>
+    </div>
+    <svg class="ln" id="l2" aria-hidden="true"></svg>
+    <div class="bx bx--gse"><b>Il GSE rivende quella quota</b>Può farlo anche con contratti fino a cinque anni, assegnati con gare</div>
+    <svg class="ln" id="l3" aria-hidden="true"></svg>
+    <div class="mk">
+      <p class="mk__t" id="mt">Sposta il prezzo di mercato e guarda che cosa succede</p>
+      <p class="mk__s">Euro al megawattora, prezzi ipotetici</p>
+      <div class="mk__w" id="mk"><input type="range" id="p" min="0" max="250" step="5" value="200" aria-label="Prezzo di mercato ipotetico, in euro al megawattora"></div>
+    </div>
+    <svg class="ln" id="l4" aria-hidden="true"></svg>
+    <div class="two">
+      <div class="res" id="hi"><b>Se il mercato è più alto</b><strong class="hi" id="hn"></strong><span id="ht"></span></div>
+      <div class="res" id="lo"><b>Se il mercato è più basso</b><strong class="lo" id="ln"></strong><span id="lt"></span></div>
+    </div>
+    <svg class="ln" id="l5" aria-hidden="true" style="height:26px"></svg>
+    <div class="two">
+      <div class="out" id="ho"><b>Il GSE incassa la differenza</b>Il 40% va alle regioni, il resto riduce gli oneri in bolletta</div>
+      <div class="out" id="lu"><b>Il GSE copre la differenza</b>Di norma con i soldi raccolti attraverso le bollette di famiglie e imprese</div>
+    </div>
+  </div>
+  <p class="sr-only" id="live" aria-live="polite"></p>
+  <footer class="r-foot">
+    <span>Fonte: <a href="https://documenti.camera.it/leg19/pdl/pdf/leg.19.pdl.camera.3174-bis_AR.19PDL0229110.pdf" target="_blank" rel="noopener">disegno di legge di bilancio 2027</a>, testo della commissione Bilancio della Camera</span>
+    <span>Elaborazione Radar – QN</span>
+  </footer>
+</main>
+<script>
+(function () {
+  var R = Radar, F = 70;                 // prezzo fisso usato nell'esempio, euro/MWh
+  var S = { hi: 200, lo: 40 };           // esempi di partenza
+  var inp = document.getElementById("p"), touched = false, H = 38;
+  var $ = function (i) { return d3.select("#" + i); };
+  var host = document.getElementById("mk"), draw = function () {};
+
+  // frecce tra i blocchi
+  function tip(x, y) { return "M" + (x - 5) + "," + (y - 6) + "L" + x + "," + y + "L" + (x + 5) + "," + (y - 6); }
+  function lines(w) {
+    var g = w < 528 ? 10 : 20, a = (w - g) / 4, b = w - a, c = w / 2;
+    function fork(id, ca, cb) {
+      $(id).html('<path class="' + cb + '" d="M' + c + ",2V15H" + b + "V" + (H - 3) + tip(b, H - 3) + '"/><path class="' + ca + '" d="M' + c + ",2V15H" + a + "V" + (H - 3) + tip(a, H - 3) + '"/>');
+    }
+    fork("l1", "q", ""); fork("l4", "", "");
+    $("l2").html('<path class="q" d="M' + a + ",2V" + (H - 3) + tip(a, H - 3) + '"/>');
+    $("l3").html('<path class="q" d="M' + c + ",2V" + (H - 3) + tip(c, H - 3) + '"/>');
+    $("l5").html('<path class="d" d="M' + a + ",2V22M" + b + ',2V22"/>');
+  }
+
+  R.responsive(host, function (W) {
+    lines(W);
+    var m = 14, x = d3.scaleLinear().domain([0, 250]).range([m, W - m]).clamp(true), y = 48;
+    d3.select(host).select("svg").remove();
+    var svg = d3.select(host).append("svg").attr("width", W).attr("height", 84).attr("aria-hidden", "true");
+    svg.append("line").attr("x1", x(0)).attr("x2", x(250)).attr("y1", y).attr("y2", y).style("stroke", "var(--grey-4)").attr("stroke-width", 2);
+    svg.append("g").selectAll("text").data([0, 50, 100, 150, 200, 250]).join("text").attr("class", "tick-label").attr("x", x).attr("y", y + 32).attr("text-anchor", "middle").text(String);
+    var band = svg.append("line").attr("y1", y).attr("y2", y).attr("x1", x(F)).attr("stroke-width", 6);
+    svg.append("line").attr("x1", x(F)).attr("x2", x(F)).attr("y1", y - 12).attr("y2", y + 12).style("stroke", "var(--ink)").attr("stroke-width", 2);
+    var ft = svg.append("text").attr("class", "val-label").attr("y", y - 20).text("Prezzo fisso " + F);
+    var knob = svg.append("circle").attr("class", "knob").attr("cy", y).attr("r", 11).style("stroke", "var(--bg)").attr("stroke-width", 2);
+    var kt = svg.append("text").attr("class", "val-label").attr("y", y - 20);
+    draw = function () {
+      var v = +inp.value, d = v - F, col = d > 0 ? "var(--blue)" : d < 0 ? "var(--red)" : "var(--grey-3)";
+      band.attr("x2", x(v)).style("stroke", col); knob.attr("cx", x(v)).style("fill", col);
+      kt.text("Mercato " + v);
+      // le due scritte non si toccano: quella del mercato sta sempre dalla sua parte
+      var fw = ft.node().getComputedTextLength(), kw = kt.node().getComputedTextLength(), fx = x(F), kx = x(v);
+      if (d >= 0) {
+        fx = Math.max(fw / 2, x(F)); kx = Math.min(W - kw / 2, Math.max(kx, fx + fw / 2 + 14 + kw / 2));
+      } else {
+        kx = Math.max(kw / 2, kx); fx = Math.max(x(F), kx + kw / 2 + 14 + fw / 2);
+      }
+      ft.attr("x", fx).attr("text-anchor", "middle"); kt.attr("x", kx).attr("text-anchor", "middle");
+      if (d > 0) S.hi = v; else if (d < 0) S.lo = v;
+      $("hn").text("+" + (S.hi - F) + " €"); $("ht").html("<span style=\"white-space:nowrap\">Compra a " + F + ",</span> <span style=\"white-space:nowrap\">rivende a " + S.hi + "</span>");
+      $("ln").text("−" + (F - S.lo) + " €"); $("lt").html("<span style=\"white-space:nowrap\">Compra a " + F + ",</span> <span style=\"white-space:nowrap\">rivende a " + S.lo + "</span>");
+      ["hi", "ho"].forEach(function (i) { $(i).classed("is-off", touched && d <= 0); });
+      ["lo", "lu"].forEach(function (i) { $(i).classed("is-off", touched && d >= 0); });
+      inp.setAttribute("aria-valuetext", v + " euro");
+      if (touched) $("live").text(d > 0 ? "Mercato a " + v + ": il GSE incassa " + d + " euro" : d < 0 ? "Mercato a " + v + ": il GSE copre " + -d + " euro" : "I due prezzi sono uguali: nessuna differenza");
+    };
+    draw();
+    if (document.fonts) document.fonts.ready.then(draw);
+  });
+  inp.addEventListener("input", function () { touched = true; draw(); });
+})();
+</script>
+</body>
+</html>

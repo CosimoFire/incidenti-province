@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La produzione idroelettrica per tipo di centrale, 1996-2025 – Radar QN</title>
+<meta name="description" content="Linee interattive con la produzione annua di acqua fluente, bacino, serbatoio e pompaggio">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
+<link rel="stylesheet" href="../assets/radar.css">
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="../assets/radar.js"></script>
+<style>
+.r-foot a { color: inherit; }
+.leg { display: flex; flex-wrap: wrap; gap: 6px; margin: 20px 0 0; }
+.leg button {
+  display: inline-flex; align-items: center; gap: 7px; min-height: 34px; padding: 6px 12px; cursor: pointer;
+  font: 500 13px/1 var(--sans); color: var(--ink); background: transparent; border: 1px solid var(--rule); border-radius: 999px;
+}
+.leg button:hover { border-color: var(--grey-3); }
+.leg button[aria-pressed="true"] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.leg button:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.dl { cursor: pointer; }
+.r-tip__row i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 6px; }
+</style>
+</head>
+<body>
+<main class="radar">
+  <header>
+    <h1 class="r-title">Dal 2007 le centrali ad acqua fluente sono le prime per produzione</h1>
+    <p class="r-sub">Produzione idroelettrica lorda in Italia per tipo di centrale, in gigawattora (GWh), 1996-2025</p>
+  </header>
+  <div class="leg" id="leg" role="group" aria-label="Metti in evidenza un tipo di centrale"></div>
+  <figure class="r-chart" id="chart" style="margin-top:16px"></figure>
+  <p class="r-note">L'energia da pompaggio, prodotta con l'acqua riportata in alto, è già compresa nel serbatoio</p>
+  <footer class="r-foot">
+    <span>Fonte: <a href="https://dati.terna.it/download-center" target="_blank" rel="noopener">Terna, Download Center</a> e annuari statistici. Pompaggio dal 2000: <a href="https://ec.europa.eu/eurostat/databrowser/view/nrg_bal_peh/default/table" target="_blank" rel="noopener">Eurostat</a></span>
+    <span>Elaborazione Radar – QN</span>
+  </footer>
+</main>
+<script>
+(function () {
+  var R = Radar, fmt = R.fmt, f0 = function (v) { return fmt(v, 0); };
+  var SE = [
+    { k: "f", col: "Acqua fluente (GWh)", n: "Acqua fluente", c: "var(--blue-2)" },
+    { k: "s", col: "Serbatoio (GWh)", n: "Serbatoio", c: "var(--blue-1)" },
+    { k: "b", col: "Bacino (GWh)", n: "Bacino", c: "var(--grey-3)" },
+    { k: "p", col: "Di cui da pompaggio (GWh)", n: "Di cui pompaggio", c: "var(--red)" }
+  ];
+  R.loadCSV("../data/produzione-tipologia.csv").then(function (rows) {
+    var data = rows.map(function (r) { var o = { a: +r["Anno"] }; SE.forEach(function (s) { o[s.k] = R.num(r[s.col]); }); o.t = o.f + o.s + o.b; return o; });
+    var first = data[0], last = data[data.length - 1];
+    var low = d3.least(data, function (d) { return d.t; });
+    var pmax = d3.greatest(data, function (d) { return d.p; });
+    var sel = null, redraw = function () {};
+
+    d3.select("#leg").selectAll("button").data(SE).join("button").attr("type", "button").attr("aria-pressed", "false")
+      .html(function (s) { return '<i class="sw" style="background:' + s.c + '"></i>' + s.n; })
+      .on("click", function (ev, s) { pick(s.k); });
+    function pick(k) {
+      sel = sel === k ? null : k;
+      d3.select("#leg").selectAll("button").attr("aria-pressed", function (s) { return String(s.k === sel); });
+      redraw();
+    }
+
+    var host = document.getElementById("chart"), tip = R.tooltip(host), clear = function () {};
+    R.dismissOutside(host, function () { tip.hide(); clear(); });
+
+    R.responsive(host, function (W, phase) {
+      var narrow = R.isNarrow(W);
+      var m = { top: 14, right: narrow ? 8 : 138, bottom: 28, left: 0 }, H = narrow ? 340 : 400;
+      var w = W - m.left - m.right, h = H - m.top - m.bottom;
+      var x = d3.scaleLinear().domain([first.a, last.a]).range([narrow ? 40 : 46, w - 4]);
+      var y = d3.scaleLinear().domain([0, 30000]).range([h, 0]);
+
+      d3.select(host).select("svg").remove();
+      var svg = d3.select(host).insert("svg", ".r-tip").attr("width", W).attr("height", H).attr("role", "img")
+        .attr("aria-label", "Grafico a linee, " + first.a + "-" + last.a + ": " + SE.map(function (s) { return s.n.toLowerCase() + " da " + f0(first[s.k]) + " a " + f0(last[s.k]) + " GWh"; }).join("; ") + ".");
+      svg.append("title").text("Produzione idroelettrica per tipo di centrale");
+      var g = svg.append("g").attr("transform", "translate(" + m.left + "," + m.top + ")");
+
+      var ticks = d3.range(0, 30001, narrow ? 10000 : 5000);
+      g.append("g").attr("class", "grid").selectAll("line").data(ticks).join("line").attr("x1", 0).attr("x2", w)
+        .attr("y1", function (d) { return Math.round(y(d)) + 0.5; }).attr("y2", function (d) { return Math.round(y(d)) + 0.5; })
+        .attr("class", function (d) { return d === 0 ? "baseline" : null; });
+      g.append("g").selectAll("text").data(ticks.slice(1)).join("text").attr("class", "tick-label").attr("x", 0).attr("y", function (d) { return y(d) - 5; }).text(f0);
+
+      var yrs = narrow ? [1996, 2005, 2015, 2025] : [1996, 2000, 2005, 2010, 2015, 2020, 2025];
+      g.append("g").selectAll("text").data(yrs).join("text").attr("class", "tick-label").attr("y", h + 20)
+        .attr("x", function (d) { return x(d); }).attr("text-anchor", function (d) { return narrow && d === last.a ? "end" : "middle"; }).text(String);
+
+      // annotazione: l'anno con la produzione totale più bassa
+      var an = g.append("g").attr("class", "anno"), ax = Math.round(x(low.a)) + 0.5;
+      an.append("line").attr("class", "dash").attr("x1", ax).attr("x2", ax).attr("y1", 0).attr("y2", h);
+      an.append("text").attr("x", ax - 8).attr("y", 10).attr("text-anchor", "end").attr("font-weight", 600).text(low.a + ", siccità");
+      an.append("text").attr("x", ax - 8).attr("y", 27).attr("text-anchor", "end").text("Totale al minimo dal " + first.a + ": " + f0(low.t) + " GWh");
+      R.enter(an, phase, function (s) { s.style("opacity", 0); }, function (s) { s.style("opacity", 1); }, R.DUR * 0.4);
+
+      var line = function (k) { return d3.line().curve(d3.curveMonotoneX).x(function (d) { return x(d.a); }).y(function (d) { return y(d[k]); }); };
+      var paths = g.append("g").selectAll("path").data(SE).join("path").attr("class", "mark")
+        .style("fill", "none").style("stroke", function (s) { return s.c; }).attr("stroke-width", function (s) { return s.k === "f" ? 3 : 2.25; })
+        .attr("stroke-linejoin", "round").attr("stroke-linecap", "round").attr("d", function (s) { return line(s.k)(data); });
+      paths.each(function () {
+        var L = this.getTotalLength();
+        R.enter(d3.select(this), phase, function (s) { s.attr("stroke-dasharray", L + " " + L).attr("stroke-dashoffset", L); }, function (s) { s.attr("stroke-dashoffset", 0); });
+      });
+      var ends = g.append("g").selectAll("circle").data(SE).join("circle").attr("class", "mark").attr("r", 4).attr("cx", x(last.a)).attr("cy", function (s) { return y(last[s.k]); })
+        .style("fill", function (s) { return s.c; }).style("stroke", "var(--bg)").attr("stroke-width", 1.5);
+      R.enter(ends, phase, function (s) { s.style("opacity", 0); }, function (s) { s.style("opacity", null); }, R.DUR * 0.85);
+
+      // etichette dirette a destra, distanziate se troppo vicine
+      var labs = null;
+      if (!narrow) {
+        var pos = SE.map(function (s) { return { s: s, y: y(last[s.k]) }; }).sort(function (a, b) { return a.y - b.y; });
+        for (var i = 1; i < pos.length; i++) if (pos[i].y - pos[i - 1].y < 36) { var c = (pos[i].y + pos[i - 1].y) / 2; pos[i - 1].y = c - 18; pos[i].y = c + 18; }
+        labs = g.append("g").selectAll("g").data(pos).join("g").attr("class", "mark dl").attr("transform", function (p) { return "translate(" + (x(last.a) + 12) + "," + p.y + ")"; })
+          .on("click", function (ev, p) { pick(p.s.k); });
+        labs.append("text").attr("class", "series-label").attr("y", -2).text(function (p) { return p.s.n; });
+        labs.append("text").attr("class", "series-label--sub").attr("y", 14).text(function (p) { return f0(last[p.s.k]) + " GWh"; });
+        R.enter(labs, phase, function (s) { s.style("opacity", 0); }, function (s) { s.style("opacity", null); }, R.DUR * 0.85);
+      }
+      redraw = function () {
+        paths.classed("is-dimmed", function (s) { return sel && s.k !== sel; });
+        ends.classed("is-dimmed", function (s) { return sel && s.k !== sel; });
+        if (labs) labs.classed("is-dimmed", function (p) { return sel && p.s.k !== sel; });
+      };
+      redraw();
+
+      var cross = g.append("line").attr("class", "crosshair").attr("y1", 0).attr("y2", h).style("opacity", 0);
+      var dots = g.append("g").selectAll("circle").data(SE).join("circle").attr("r", 4.5).style("fill", function (s) { return s.c; }).style("stroke", "var(--bg)").attr("stroke-width", 1.5).style("opacity", 0).style("pointer-events", "none");
+      clear = function () { cross.style("opacity", 0); dots.style("opacity", 0); };
+      function active(d) {
+        cross.attr("x1", x(d.a)).attr("x2", x(d.a)).style("opacity", 1);
+        dots.attr("cx", x(d.a)).attr("cy", function (s) { return y(d[s.k]); }).style("opacity", function (s) { return sel && s.k !== sel ? 0 : 1; });
+        tip.show(R.tipHTML({ title: String(d.a), value: f0(d.t), unit: "GWh in totale",
+          rows: SE.map(function (s) { return ['<i style="background:' + s.c + '"></i>' + s.n, f0(d[s.k])]; }),
+          note: d === pmax ? "Anno record per il pompaggio" : d === low ? "Il totale più basso dal " + first.a : null }), x(d.a), y(18500) + m.top);
+      }
+      g.append("rect").attr("class", "hit").attr("x", 0).attr("y", 0).attr("width", w).attr("height", h + 20)
+        .on("pointermove pointerdown", function (ev) { var a = Math.round(x.invert(d3.pointer(ev, g.node())[0])); active(data[Math.max(0, Math.min(data.length - 1, a - first.a))]); })
+        .on("pointerleave", function (ev) { if (ev.pointerType === "mouse") { tip.hide(); clear(); } });
+    });
+  }).catch(function (e) { R.fail("#chart", e); });
+})();
+</script>
+</body>
+</html>

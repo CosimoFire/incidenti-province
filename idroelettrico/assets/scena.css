@@ -1,0 +1,44 @@
+/* Colori delle illustrazioni animate dei tipi di centrale: grigi e blu Radar, rosso solo per l'elettricità.
+   Il nome della variabile è il colore del disegno originale, il valore è quello Radar. */
+:root {
+  --s16305c: #132856; --s2a78ae: #236ae1; --s2c4a35: #404244; --s2f86bd: #1f4fd1; --s33423f: #333536; --s3f6b4a: #5d6062;
+  --s3f86ad: #3079e7; --s4b7a53: #6a6d70; --s4c585c: #535658; --s4c5a60: #55585a; --s4d6b3f: #5e6164; --s4d93bd: #3e8aed;
+  --s4d9ccb: #4a94ef; --s578a5c: #797c7f; --s58aeda: #62a7f4; --s5aa9d2: #5ba2f2; --s5d686b: #636669; --s5f6f75: #696c6f;
+  --s5fb0da: #65a9f4; --s6b5140: #484a4c; --s6b543f: #494c4e; --s6d6f6b: #6b6f72; --s6f6c63: #696c6f; --s6f8a94: #828588;
+  --s6f9350: #8c9093; --s71848b: #7d8184; --s76858b: #7f8386; --s7a4a35: #a41315; --s7c8a8c: #84878a; --s7c9f59: #989c9f;
+  --s7d6045: #56595b; --s7d9862: #93979a; --s7f8e93: #888c8f; --s7fa158: #9a9ea1; --s7fa256: #9b9ea2; --s7fbfe2: #7dbbf8;
+  --s82959c: #8e9295; --s8a9bb5: #a5b0c4; --s8b928f: #8d9194; --s8bb065: #a8acaf; --s8d999c: #93979a; --s8d9da3: #979a9e;
+  --s8f430f: #a91a18; --s8fa3a8: #9c9fa3; --s8fb06a: #aaadb1; --s94b56c: #afb2b6; --s96b56e: #afb2b6; --s9aabb1: #a5a8ac;
+  --s9d988c: #95999c; --s9fabae: #a6a9ad; --s9fabb0: #a6a9ad; --s9fb6c6: #afb3b6; --sa08c66: #7d8083; --sa57b54: #737679;
+  --sa5aaa5: #afb2b6; --sa5c07e: #bcbec2; --sa6d8ef: #a8d5fc; --sa98660: #7b7f82; --saab6b9: #b1b4b8; --sb0c2c9: #bcbfc2;
+  --sb3b7b3: #bdbfc3; --sb3bab8: #b6b8bc; --sb7c2c7: #bec0c3; --sb98f66: #868a8d; --sb9b7ae: #bec0c4; --sb9cd8b: #cbcdcf;
+  --sbfe0ee: #d9dadc; --sbfe4f4: #dcdddf; --sc2601a: #d44a35; --sc3d0d6: #ccced0; --sc49b70: #919598; --sc4bfb3: #bdbfc3;
+  --sc96a1c: #dc5443; --sc9b48c: #a4a7ab; --sc9ccc7: #d3d5d7; --sc9d8a6: #d9dadc; --sccd4d3: #d1d2d4; --scdb58c: #a6a9ad;
+  --scdd5d8: #d2d3d6; --scfd2cd: #dadbdc; --scfdcde: #d8d9db; --scfeaf6: #e4e5e6; --sd5dcdd: #d9dadc; --sd99f25: #8a8e91;
+  --sd9dedd: #dcddde; --sdcbf98: #b1b4b8; --sdccaa3: #b9bcc0; --sdcebf2: #dcebfb; --sdfe3ab: #e7e7e9; --sdfe4e3: #e2e3e4;
+  --se0522f: #d1452f; --se3ebea: #e8e9ea; --se4e5e0: #eeeeef; --se8601c: #d1452f; --se8ecea: #eaebec; --se9f0f0: #eeeeef;
+  --se9f7fd: #f4f4f5; --seaf3fb: #ffffff; --secd6b4: #c7c9cc; --sefb52c: #8a8e91; --sf1f2ee: #fbfbfc; --sf4f6f5: #f5f5f6;
+  --sf7a24a: #ff9591; --sf9cf57: #ffffff; --sfbc27e: #ffb9b8; --sfbfcf8: #f7f8f9; --sfdeeb4: #d7d8da; --sfdf3c4: #ffffff;
+  --sfff: #ffffff;
+}
+:root[data-theme="dark"] {
+  --s16305c: #0a1530; --s2a78ae: #276fe3; --s2c4a35: #262627; --s2f86bd: #4a82f2; --s33423f: #0b0c0d; --s3f6b4a: #343738;
+  --s3f86ad: #2f79e6; --s4b7a53: #3c3f40; --s4c585c: #a5a9ad; --s4c5a60: #303233; --s4d6b3f: #353839; --s4d93bd: #3984ea;
+  --s4d9ccb: #3f8bed; --s578a5c: #454849; --s58aeda: #4f97f0; --s5aa9d2: #4a94ef; --s5d686b: #383a3b; --s5f6f75: #3c3e3f;
+  --s5fb0da: #5199f0; --s6b5140: #292b2b; --s6b543f: #2a2b2c; --s6d6f6b: #3d3f41; --s6f6c63: #3c3e3f; --s6f8a94: #4b4d4f;
+  --s6f9350: #515456; --s71848b: #484a4c; --s76858b: #494c4e; --s7a4a35: #850f11; --s7c8a8c: #4c4f51; --s7c9f59: #595c5f;
+  --s7d6045: #313334; --s7d9862: #56595c; --s7f8e93: #4f5154; --s7fa158: #5b5d60; --s7fa256: #5b5e61; --s7fbfe2: #60a5f3;
+  --s82959c: #535558; --s8a9bb5: #131823; --s8b928f: #525557; --s8bb065: #64676a; --s8d999c: #56595b; --s8d9da3: #585b5e;
+  --s8f430f: #8b0f12; --s8fa3a8: #5c5f61; --s8fb06a: #65686b; --s94b56c: #686c6f; --s96b56e: #696c6f; --s9aabb1: #626568;
+  --s9d988c: #575a5d; --s9fabae: #626568; --s9fabb0: #626568; --s9fb6c6: #696c6f; --sa08c66: #484a4c; --sa57b54: #424446;
+  --sa5aaa5: #696c6f; --sa5c07e: #727578; --sa6d8ef: #78b8f7; --sa98660: #47494b; --saab6b9: #6a6d70; --sb0c2c9: #727578;
+  --sb3b7b3: #727679; --sb3bab8: #6d7174; --sb7c2c7: #737679; --sb98f66: #4e5052; --sb9b7ae: #73777a; --sb9cd8b: #7c8083;
+  --sbfe0ee: #868a8d; --sbfe4f4: #898d90; --sc2601a: #b72b20; --sc3d0d6: #7d8184; --sc49b70: #55585a; --sc4bfb3: #737679;
+  --sc96a1c: #bf3425; --sc9b48c: #616467; --sc9ccc7: #828689; --sc9d8a6: #868a8d; --sccd4d3: #808487; --scdb58c: #626669;
+  --scdd5d8: #818588; --scfd2cd: #878b8e; --scfdcde: #868a8d; --scfeaf6: #8f9396; --sd5dcdd: #878b8e; --sd99f25: #8a8e91;
+  --sd9dedd: #898c8f; --sdcbf98: #6a6e71; --sdccaa3: #707376; --sdcebf2: #18222e; --sdfe3ab: #919598; --sdfe4e3: #8d9194;
+  --se0522f: #f04850; --se3ebea: #929699; --se4e5e0: #979a9e; --se8601c: #f04850; --se8ecea: #94989b; --se9f0f0: #979a9e;
+  --se9f7fd: #9c9fa3; --seaf3fb: #b1b4b8; --secd6b4: #7a7d80; --sefb52c: #8a8e91; --sf1f2ee: #a2a5a9; --sf4f6f5: #9da0a4;
+  --sf7a24a: #eb665a; --sf9cf57: #d7d8da; --sfbc27e: #fc7b76; --sfbfcf8: #121212; --sfdeeb4: #3f4245; --sfdf3c4: #e8eaec;
+  --sfff: #e8eaec;
+}

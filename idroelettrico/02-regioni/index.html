@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La produzione idroelettrica per regione – Radar QN</title>
+<meta name="description" content="Cartogramma: ogni quadrato è una regione, grande quanto l'energia idroelettrica prodotta nel 2025">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
+<link rel="stylesheet" href="../assets/radar.css">
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="../assets/radar.js"></script>
+<style>
+.r-foot a { color: inherit; }
+.qd text { pointer-events: none; }
+.qd .hit { cursor: pointer; }
+.n-in { font-weight: 700; letter-spacing: -.02em; fill: var(--on-dark); }
+.t-in { font-weight: 500; fill: var(--on-dark); }
+.t-out { font-size: 12.5px; fill: var(--ink-2); }
+.t-out .v { font-weight: 600; fill: var(--ink); }
+</style>
+</head>
+<body>
+<main class="radar">
+  <header>
+    <h1 class="r-title">Tre regioni producono oltre il 60% dell'energia idroelettrica</h1>
+    <p class="r-sub">Produzione idroelettrica lorda per regione nel 2025, in gigawattora (GWh). Più grande è il quadrato, più energia è stata prodotta</p>
+  </header>
+  <div class="r-big" id="big" aria-hidden="true">
+    <span><span class="r-big__num" id="big-num">&nbsp;</span></span>
+    <span class="r-big__label" id="big-label"></span>
+  </div>
+  <figure class="r-chart qd" id="chart" style="margin-top:16px"></figure>
+  <footer class="r-foot">
+    <span>Fonte: <a href="https://dati.terna.it/download-center" target="_blank" rel="noopener">Terna, Download Center</a></span>
+    <span>Elaborazione Radar – QN</span>
+  </footer>
+</main>
+<script>
+(function () {
+  var R = Radar, fmt = R.fmt, f0 = function (v) { return fmt(v, 0); };
+
+  // Posizione dell'angolo in alto a sinistra di ogni quadrato, a mano, vicino alla posizione reale.
+  // Il lato non è qui: si calcola dal dato (area proporzionale alla produzione).
+  // et = etichetta: "in" dentro, "s" sinistra, "d" destra, "g" sotto; 2 = nome e valore su due righe
+  var LARGO = { w: 728, h: 664, lato: 200, pos: {
+    "Piemonte": [14, 154, "in"], "Valle d'Aosta": [64.1, 38.6, "in"], "Lombardia": [179.6, 70, "in"],
+    "Trentino-Alto Adige": [383.6, 0, "in"], "Veneto": [383.6, 191.3, "in"], "Friuli-Venezia Giulia": [505.3, 191.3, "d2"],
+    "Liguria": [126.4, 319.6, "s"], "Emilia-Romagna": [315.4, 274, "s2"], "Toscana": [306.2, 342.2, "s2"],
+    "Umbria": [369.6, 354.2, "in2"], "Marche": [439.5, 374.5, "d"], "Abruzzo": [439.5, 416, "d2"], "Lazio": [380.3, 424, "s2"],
+    "Molise": [482.5, 487.1, "d"], "Campania": [461.5, 515.1, "s2"], "Basilicata": [514.7, 537.1, "d"], "Puglia": [553.6, 516.1, "d"],
+    "Calabria": [524.7, 566, "d2"], "Sicilia": [460.4, 628.8, "s"], "Sardegna": [134, 515.1, "g"] } };
+  // il quarto valore sposta l'etichetta in basso, in px
+  // il quarto valore sposta l'etichetta in basso, in px
+  var STRETTO = { w: 334, h: 482, lato: 117, pos: {
+    "Piemonte": [0, 90, "in"], "Valle d'Aosta": [29.4, 23, "in"], "Lombardia": [97, 41, "in"],
+    "Trentino-Alto Adige": [217, 0, "in"], "Veneto": [217, 112, "in"], "Friuli-Venezia Giulia": [288.5, 112, "g3"],
+    "Liguria": [50, 187, "g"], "Emilia-Romagna": [176, 161, "s2", 15], "Toscana": [150, 215, "s2", 5],
+    "Umbria": [189, 228, "s", 11], "Marche": [231, 228, "d"], "Abruzzo": [216, 271, "d2"], "Lazio": [180, 271, "s2"],
+    "Molise": [240, 314, "d"], "Campania": [207, 314, "s2"], "Puglia": [270, 333, "d"], "Basilicata": [240, 347, "d2", 5],
+    "Calabria": [238, 374, "d2", 4], "Sicilia": [186, 418, "s"], "Sardegna": [44, 351, "g"] } };
+
+  R.loadCSV("../data/regioni-2025.csv").then(function (rows) {
+    var data = rows.map(function (r) {
+      return { n: r["Regione"], v: R.num(r["Produzione (GWh)"]), f: R.num(r["Acqua fluente (GWh)"]), b: R.num(r["Bacino (GWh)"]), s: R.num(r["Serbatoio (GWh)"]) };
+    }).sort(function (a, b) { return b.v - a.v; });
+    var tot = d3.sum(data, function (d) { return d.v; }), max = data[0].v;
+    var q3 = d3.sum(data.slice(0, 3), function (d) { return d.v; }) / tot * 100;
+
+    var bigNum = d3.select("#big-num"), bf = function (v) { return fmt(v, 1) + "%"; };
+    d3.select("#big-label").text("della produzione italiana viene da " + data[0].n + ", " + data[1].n.replace("-", "\u2011") + " e " + data[2].n);
+    if (R.reduced) bigNum.text(bf(q3));
+    else { bigNum.text(bf(0)); R.onFirstView(document.getElementById("big"), function () { R.countUp(bigNum, q3, bf, "play"); }); }
+
+    var host = document.getElementById("chart"), tip = R.tooltip(host), clear = function () {};
+    R.dismissOutside(host, function () { tip.hide(); clear(); });
+
+    R.responsive(host, function (W, phase) {
+      var L = W < 600 ? STRETTO : LARGO, z = W / L.w, narrow = L === STRETTO;
+      var side = function (v) { return L.lato * Math.sqrt(v / max) * z; };
+      data.forEach(function (d) { var p = L.pos[d.n]; d.x = p[0] * z; d.y = p[1] * z; d.e = p[2]; d.dy = p[3] || 0; d.l = side(d.v); });
+      var H = L.h * z;
+
+      d3.select(host).select("svg").remove();
+      var svg = d3.select(host).insert("svg", ".r-tip").attr("width", W).attr("height", H).attr("role", "img")
+        .attr("aria-label", "Cartogramma delle regioni: la più grande è " + data.slice(0, 3).map(function (d) { return d.n + " con " + f0(d.v) + " GWh"; }).join(", poi ") +
+          ". Insieme fanno il " + fmt(q3, 1) + "% dei " + f0(tot) + " GWh italiani.");
+      svg.append("title").text("Produzione idroelettrica per regione nel 2025");
+
+      var gs = svg.append("g").selectAll("g").data(data).join("g").attr("class", "mark");
+      var sq = gs.append("rect").attr("rx", 2).style("fill", "var(--blue)");
+      R.enter(sq, phase,
+        function (s) { s.attr("x", function (d) { return d.x + d.l / 2; }).attr("y", function (d) { return d.y + d.l / 2; }).attr("width", 0).attr("height", 0); },
+        function (s) { s.attr("x", function (d) { return d.x; }).attr("y", function (d) { return d.y; }).attr("width", function (d) { return d.l; }).attr("height", function (d) { return d.l; }); });
+
+      // etichette
+      gs.each(function (d) {
+        var g = d3.select(this).append("g"), e = d.e, x, y;
+        if (e === "in") {
+          var big = Math.max(narrow ? 15 : 20, Math.min(d.l * 0.17, 32)), p = narrow ? 7 : 12;
+          var nome = narrow && d.n === "Trentino-Alto Adige" ? ["Trentino\u2011", "Alto Adige"] : narrow && d.n === "Valle d'Aosta" ? ["Valle", "d'Aosta"] : [d.n];
+          g.append("text").attr("class", "n-in").attr("x", d.x + p).attr("y", d.y + p + big * 0.76).style("font-size", big + "px").text(f0(d.v));
+          nome.forEach(function (t, i) { g.append("text").attr("class", "t-in").attr("x", d.x + p).attr("y", d.y + p + big * 0.76 + (narrow ? 16 : 21) + i * 14).style("font-size", (narrow ? 12 : 14) + "px").text(t); });
+        } else if (e === "in2") {
+          g.append("text").attr("class", "t-in").attr("x", d.x + d.l / 2).attr("y", d.y + d.l / 2 - 5).attr("text-anchor", "middle").style("font-size", "13px").text(d.n);
+          g.append("text").attr("class", "n-in").attr("x", d.x + d.l / 2).attr("y", d.y + d.l / 2 + 12).attr("text-anchor", "middle").style("font-size", "13px").style("letter-spacing", 0).text(f0(d.v));
+        } else {
+          var right = e[0] === "d", under = e[0] === "g", two = e[1] === "2";
+          x = right ? d.x + d.l + 6 : under ? d.x + d.l / 2 : d.x - 6;
+          y = under ? d.y + d.l + 15 : d.y + d.l / 2 + (two ? -3 : 4.5) + d.dy;
+          var an = right ? "start" : under ? "middle" : "end";
+          if (e === "g3") {
+            ["Friuli-", "Venezia", "Giulia"].forEach(function (t, i) { g.append("text").attr("class", "t-out").attr("x", W).attr("y", y + i * 14).attr("text-anchor", "end").text(t); });
+            g.append("text").attr("class", "t-out").attr("x", W).attr("y", y + 42).attr("text-anchor", "end").append("tspan").attr("class", "v").text(f0(d.v));
+          } else {
+            var t = g.append("text").attr("class", "t-out").attr("x", x).attr("y", y).attr("text-anchor", an);
+            t.append("tspan").text(d.n + (two ? "" : " "));
+            if (two) t.append("tspan").attr("class", "v").attr("x", x).attr("dy", 15).text(f0(d.v));
+            else t.append("tspan").attr("class", "v").text(f0(d.v));
+          }
+        }
+        R.enter(g, phase, function (s) { s.style("opacity", 0); }, function (s) { s.style("opacity", 1); }, R.DUR * 0.6);
+      });
+
+      // chiave della scala
+      var k = side(1000), kg = svg.append("g").attr("transform", "translate(" + (narrow ? 0.5 : 14.5) + "," + (H - k - 1) + ")");
+      kg.append("rect").attr("width", k).attr("height", k).attr("rx", 2).style("fill", "none").style("stroke", "var(--grey-3)");
+      kg.append("text").attr("class", "tick-label").attr("x", k + 8).attr("y", k / 2).attr("dy", "0.35em").text("1.000 GWh");
+
+      clear = function () { gs.classed("is-dimmed", false); };
+      function on(ev, d) {
+        gs.classed("is-dimmed", function (q) { return q !== d; });
+        tip.show(R.tipHTML({ title: d.n, value: f0(d.v), unit: "GWh", rows: [["Quota sull'Italia", R.pct(d.v / tot)], ["Acqua fluente", f0(d.f)], ["Bacino", f0(d.b)], ["Serbatoio", f0(d.s)]] }),
+          d.x + d.l / 2, d.y + Math.min(d.l / 2, 60));
+      }
+      // area sensibile di almeno 34px, i quadrati piccoli sopra gli altri
+      svg.append("g").selectAll("rect").data(data).join("rect").attr("class", "hit")
+        .each(function (d) { var l = Math.max(d.l, 34), c = (l - d.l) / 2; d3.select(this).attr("x", d.x - c).attr("y", d.y - c).attr("width", l).attr("height", l); })
+        .on("pointerenter pointerdown", on)
+        .on("pointerleave", function (ev) { if (ev.pointerType === "mouse") { tip.hide(); clear(); } });
+    });
+  }).catch(function (e) { R.fail("#chart", e); });
+})();
+</script>
+</body>
+</html>

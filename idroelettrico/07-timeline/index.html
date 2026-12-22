@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Storia dell'energia idroelettrica in Italia in 12 tappe – Radar QN</title>
+<meta name="description" content="Linea della quota dell'acqua sull'elettricità italiana dal 1886 al 2025, con 12 tappe da sfogliare">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
+<link rel="stylesheet" href="../assets/radar.css">
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="../assets/radar.js"></script>
+<style>
+.r-foot a { color: inherit; }
+.card { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 20px; align-items: center; margin: 18px 0 0; min-height: 148px; }
+.ic { display: block; width: 100%; height: auto; overflow: visible; }
+.yr { font-size: 28px; line-height: 1.05; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; margin: 0 0 4px; }
+.tt { font-size: 16px; font-weight: 600; line-height: 1.3; margin: 0 0 3px; }
+.tx { font-size: 14px; line-height: 1.45; margin: 0; }
+.qt { font-size: 13px; line-height: 1.4; color: var(--ink-2); margin: 6px 0 0; }
+.qt b { color: var(--blue); font-weight: 600; }
+.nav { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 14px 0 0; }
+.nav span { font-size: 13px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.btn {
+  font: 500 14px/1 var(--sans); color: var(--ink); background: transparent; min-height: 42px; padding: 8px 16px;
+  border: 1px solid var(--grey-4); border-radius: 999px; cursor: pointer;
+}
+.btn:hover:not(:disabled) { border-color: var(--ink); }
+.btn:disabled { opacity: .35; cursor: default; }
+.btn:focus-visible, .it:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.all { margin: 22px 0 0; padding: 18px 0 0; border-top: 1px solid var(--rule); text-align: center; }
+.tl { list-style: none; margin: 8px 0 0; padding: 0; text-align: left; position: relative; }
+.tl[hidden] { display: none; }
+.tl::before { content: ""; position: absolute; left: 26px; top: 40px; bottom: 60px; width: 2px; background: var(--rule); }
+.it { display: grid; grid-template-columns: 54px minmax(0, 1fr); gap: 16px; align-items: center; width: 100%; padding: 12px 0; font: inherit; color: inherit; text-align: left; background: none; border: 0; cursor: pointer; }
+.it .ic { position: relative; }
+.it .yr { font-size: 17px; letter-spacing: -.01em; margin: 0 0 2px; }
+.it .tt { font-size: 15px; }
+@media (max-width: 559px) { .card { grid-template-columns: 78px minmax(0, 1fr); gap: 14px; align-items: start; min-height: 216px; } .yr { font-size: 24px; } .btn { padding: 8px 13px; } }
+</style>
+</head>
+<body>
+<main class="radar">
+  <header>
+    <h1 class="r-title">Nel 1928 quasi tutta l'elettricità italiana veniva dall'acqua, nel 2025 il 16%</h1>
+    <p class="r-sub">La storia dell'energia idroelettrica in 12 tappe. La linea è la quota dell'acqua sull'elettricità prodotta in Italia, in percentuale, 1886-2025</p>
+  </header>
+  <figure class="r-chart" id="chart" style="margin-top:22px"></figure>
+  <div class="card" id="card" aria-live="polite"></div>
+  <div class="nav"><button type="button" class="btn" id="prev">Precedente</button><span id="cnt"></span><button type="button" class="btn" id="next">Successiva</button></div>
+  <div class="all">
+    <button type="button" class="btn" id="tutte" aria-expanded="false" aria-controls="list">Mostra tutte le tappe</button>
+    <ol class="tl" id="list" hidden></ol>
+  </div>
+  <footer class="r-foot">
+    <span>Fonte: per la quota Terna, Dati storici e Produzione 2025; per le tappe Edison, Enel Green Power, Normattiva, Università di Padova</span>
+    <span>Elaborazione Radar – QN</span>
+  </footer>
+</main>
+<script>
+(function () {
+  var R = Radar, fmt = R.fmt;
+  var IC = {
+  "lampione": "<circle cy=\"-9\" r=\"15\" stroke=\"none\" style=\"fill:var(--blue-5)\"/><path d=\"M0 -1V21M-6 21H6\" stroke-width=\"2.6\"/><path d=\"M-7.5 -18H7.5L5 -1H-5Z\" style=\"fill:var(--bg)\"/><path d=\"M-9.5 -18L0 -25L9.5 -18Z\" style=\"fill:var(--blue)\"/><path d=\"M0 -13V-6\" stroke-width=\"4\" style=\"stroke:var(--blue-3)\"/>",
+  "linea": "<path d=\"M-9 21L-3.5 -8L0 -23L3.5 -8L9 21M-7.5 13L5 0M7.5 13L-5 0M-3.8 -8H3.8\" fill=\"none\" stroke-width=\"2\"/><path d=\"M-14 -13H14M-11 -5H11\" stroke-width=\"2.4\"/><path d=\"M-30 -8Q-22 -2 -14 -13M14 -13Q22 -2 30 -8M-29 1Q-20 5 -11 -5M11 -5Q20 5 29 1\" fill=\"none\" stroke-width=\"1.8\" style=\"stroke:var(--grey-3)\"/>",
+  "bertini": "<path d=\"M-22 13V-5H22V13Z\" style=\"fill:var(--grey-4)\"/><path d=\"M-25 -5L-19 -15H19L25 -5Z\" style=\"fill:var(--grey-3)\"/><path d=\"M-18 11V3a4 4 0 0 1 8 0V11Z\" style=\"fill:var(--bg)\"/><path d=\"M-4 11V3a4 4 0 0 1 8 0V11Z\" style=\"fill:var(--bg)\"/><path d=\"M10 11V3a4 4 0 0 1 8 0V11Z\" style=\"fill:var(--bg)\"/><path d=\"M-23 18q4.6 3 9.2 0q4.6 -3 9.2 0q4.6 3 9.2 0q4.6 -3 9.2 0q4.6 3 9.2 0\" fill=\"none\" stroke-width=\"2.4\" style=\"stroke:var(--blue)\"/>",
+  "diga": "<path d=\"M-27 6L-13 -20L-2 -4L9 -17L27 6Z\" style=\"fill:var(--grey-4)\"/><path d=\"M-20 -3H20L12 17Q0 21 -12 17Z\" style=\"fill:var(--grey-4)\"/><path d=\"M-20 -3Q0 4 20 -3\" fill=\"none\"/><path d=\"M-9 1L-6 18M0 1V19M9 1L6 18\" stroke-width=\"1.2\"/><path d=\"M-20 -3Q0 4 20 -3L17 -8H-17Z\" style=\"fill:var(--blue-4)\"/>",
+  "carbone": "<path d=\"M-15 -4L-10 -13L-3 -12L2 -18L9 -11L14 -11L16 -4Z\" style=\"fill:var(--ink)\"/><path d=\"M-20 -4H20L14 12H-14Z\" style=\"fill:var(--blue-4)\"/><path d=\"M-10 -4L-7.5 12M0 -4V12M10 -4L7.5 12\" stroke-width=\"1.2\"/><circle cx=\"-8\" cy=\"16\" r=\"4.5\" style=\"fill:var(--bg)\"/><circle cx=\"8\" cy=\"16\" r=\"4.5\" style=\"fill:var(--bg)\"/><path d=\"M-26 21H26\" stroke-width=\"2.2\"/>",
+  "treno": "<path d=\"M-28 -24H28\" stroke-width=\"1.6\"/><path d=\"M-6 -12L-11 -18L0 -24L11 -18L6 -12\" fill=\"none\"/><rect x=\"-14\" y=\"-12\" width=\"28\" height=\"28\" rx=\"5\" style=\"fill:var(--blue)\"/><path d=\"M-10 -7H-1.5V2H-10ZM1.5 -7H10V2H1.5Z\" style=\"fill:var(--bg)\"/><path d=\"M-14 6H14\" stroke-width=\"2.4\" style=\"stroke:var(--blue-3)\"/><circle cx=\"-8.5\" cy=\"11\" r=\"2\" stroke-width=\"1\" style=\"fill:var(--blue-5)\"/><circle cx=\"8.5\" cy=\"11\" r=\"2\" stroke-width=\"1\" style=\"fill:var(--blue-5)\"/><path d=\"M-9 16L-14 24M9 16L14 24M-12 20.5H12\" stroke-width=\"2\"/>",
+  "gru": "<path d=\"M-9 21V-14M-3 21V-14M-9 21L-3 14L-9 7L-3 0L-9 -7L-3 -14\" fill=\"none\" stroke-width=\"1.7\"/><path d=\"M-20 -14H23M-6 -23L-20 -14M-6 -23L23 -14M-6 -23V-14\" fill=\"none\" stroke-width=\"1.8\"/><rect x=\"-23\" y=\"-14\" width=\"9\" height=\"7\" style=\"fill:var(--grey-3)\"/><path d=\"M15 -14V0\" stroke-width=\"1.4\"/><rect x=\"8.5\" y=\"0\" width=\"13\" height=\"8\" style=\"fill:var(--blue-3)\"/><path d=\"M4 21V13H25V21Z\" style=\"fill:var(--grey-4)\"/><path d=\"M-15 21H27\" stroke-width=\"2.2\"/>",
+  "stato": "<path d=\"M-22 -7L0 -20L22 -7Z\" style=\"fill:var(--grey-4)\"/><path d=\"M-19 -7H19V-3H-19Z\" style=\"fill:var(--bg)\"/><path d=\"M-17.6 -3H-12.4V13H-17.6Z\" style=\"fill:var(--bg)\"/><path d=\"M12.4 -3H17.6V13H12.4Z\" style=\"fill:var(--bg)\"/><path d=\"M-21 13H21V18H-21Z\" style=\"fill:var(--grey-4)\"/><path d=\"M1.9 -3.549999999999999L-4.75 6.425H-0.475L-1.9 13.549999999999999L4.75 3.1H0.475Z\" stroke-width=\"1.4\" style=\"fill:var(--blue-3)\"/>",
+  "vajont": "<path d=\"M-29 10L-6 -21L4 -11L10 10Z\" style=\"fill:var(--grey-4)\"/><path d=\"M-2 -12L6 -6L13 8L4 11L-5 3L-9 -6Z\" style=\"fill:var(--red)\"/><path d=\"M22 -14V10M27 -10V10\" stroke=\"none\"/><path d=\"M-22 12C-10 9 2 13 9 8C14 4 15 -4 23 -7C20 -2 22 3 26 5V21H-22Z\" style=\"fill:var(--blue-4)\"/><path d=\"M-15 17H-4M4 17H15\" stroke-width=\"1.8\" style=\"stroke:var(--bg)\"/>",
+  "pompaggio": "<path d=\"M-27 -12H-3L-7 -3H-23Z\" style=\"fill:var(--blue-4)\"/><path d=\"M3 11H27L23 20H7Z\" style=\"fill:var(--blue-4)\"/><path d=\"M-7 -4L7 12\" stroke-width=\"6\" style=\"stroke:var(--grey-4)\"/><path d=\"M4 -9L17 5\" stroke-width=\"3\" style=\"stroke:var(--blue)\"/><path d=\"M19 7.5L10.8 5.6L17.4 -.4Z\" stroke=\"none\" style=\"fill:var(--blue)\"/><path d=\"M-4 15L-17 1\" stroke-width=\"3\" style=\"stroke:var(--grey-3)\"/><path d=\"M-19 -1.5L-10.8 .4L-17.4 6.4Z\" stroke=\"none\" style=\"fill:var(--grey-3)\"/>",
+  "mercato": "<path d=\"M0 0L-18 -11\" stroke-width=\"2\"/><circle cx=\"-18\" cy=\"-11\" r=\"6.4\" style=\"fill:var(--blue-3)\"/><path d=\"M0 0L18 -11\" stroke-width=\"2\"/><circle cx=\"18\" cy=\"-11\" r=\"6.4\" style=\"fill:var(--blue-4)\"/><path d=\"M0 0L-18 12\" stroke-width=\"2\"/><circle cx=\"-18\" cy=\"12\" r=\"6.4\" style=\"fill:var(--blue-4)\"/><path d=\"M0 0L18 12\" stroke-width=\"2\"/><circle cx=\"18\" cy=\"12\" r=\"6.4\" style=\"fill:var(--grey-4)\"/><path d=\"M0 0L0 -20\" stroke-width=\"2\"/><circle cx=\"0\" cy=\"-20\" r=\"6.4\" style=\"fill:var(--grey-4)\"/><path d=\"M0 0L0 20\" stroke-width=\"2\"/><circle cx=\"0\" cy=\"20\" r=\"6.4\" style=\"fill:var(--blue-3)\"/><circle r=\"10.5\" style=\"fill:var(--bg)\"/><path d=\"M1.56 -7.0200000000000005L-3.9000000000000004 1.17H-0.39L-1.56 7.0200000000000005L3.9000000000000004 -1.56H0.39Z\" stroke-width=\"1.4\" style=\"fill:var(--blue-3)\"/>",
+  "rinnovabili": "<circle cx=\"-14\" cy=\"-11\" r=\"7\" style=\"fill:var(--blue-3)\"/><path d=\"M-14 -22.5V-20.5M-25.5 -11H-23.5M-22 -19L-20.7 -17.7M-6 -19L-7.3 -17.7M-22 -3L-20.7 -4.3\" stroke-width=\"1.8\"/><path d=\"M7.7 14L8.7 -8H10.3L11.3 14Z\" style=\"fill:var(--bg)\"/><path transform=\"translate(9.5 -9) rotate(8)\" d=\"M0 0L3 -5L0 -16L-1.8 -4Z\" stroke-width=\"1.4\" style=\"fill:var(--bg)\"/><path transform=\"translate(9.5 -9) rotate(128)\" d=\"M0 0L3 -5L0 -16L-1.8 -4Z\" stroke-width=\"1.4\" style=\"fill:var(--bg)\"/><path transform=\"translate(9.5 -9) rotate(248)\" d=\"M0 0L3 -5L0 -16L-1.8 -4Z\" stroke-width=\"1.4\" style=\"fill:var(--bg)\"/><circle cx=\"9.5\" cy=\"-9\" r=\"2\" style=\"fill:var(--ink)\"/><path d=\"M-23 17q4.6 3 9.2 0q4.6 -3 9.2 0q4.6 3 9.2 0q4.6 -3 9.2 0q4.6 3 9.2 0\" fill=\"none\" stroke-width=\"2.4\" style=\"stroke:var(--blue)\"/>"
+};
+  function icon(k) {
+    return '<svg class="ic" viewBox="-34 -34 68 68" aria-hidden="true"><circle r="33" style="fill:' + (k === "vajont" ? "var(--red-5)" : "var(--grey-5)") + '"/>' +
+      '<g style="fill:none;stroke:var(--ink)" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round">' + IC[k] + "</g></svg>";
+  }
+  function p0(v) { return fmt(v, 0) + "%"; }
+
+  Promise.all([R.loadCSV("../data/timeline.csv"), R.loadCSV("../data/quota-idroelettrico.csv")]).then(function (res) {
+    var q = res[1].map(function (r) { return { a: +r["Anno"], v: R.num(r["Quota (%)"]) }; }), by = {};
+    q.forEach(function (d) { by[d.a] = d.v; });
+    var T = res[0].map(function (r) { return { a: +r["Da"], b: +r["A"], d: r["Data"], t: r["Titolo"], x: r["Testo"], k: r["Icona"] }; });
+    var cur = 0, sel = function () {}, last = q[q.length - 1];
+
+    function share(e) {
+      if (e.a === e.b) return by[e.a] < 0.5 ? "Quota dell'acqua: <b>quasi zero</b>, gli impianti erano ancora pochissimi" : "Quota dell'acqua: <b>" + p0(by[e.a]) + "</b>";
+      return "Quota dell'acqua: dal <b>" + p0(by[e.a]) + "</b> del " + e.a + " al <b>" + p0(by[e.b]) + "</b> del " + e.b;
+    }
+    function body(e) { return '<p class="yr">' + e.d + '</p><p class="tt">' + e.t + '</p><p class="tx">' + e.x + "</p>"; }
+    function go(i) {
+      cur = Math.max(0, Math.min(T.length - 1, i));
+      var e = T[cur];
+      d3.select("#card").html(icon(e.k) + "<div>" + body(e) + '<p class="qt">' + share(e).replace("dell'acqua: dal", "dell'acqua: dal") + "</p></div>");
+      d3.select("#cnt").text((cur + 1) + " di " + T.length);
+      d3.select("#prev").property("disabled", cur === 0);
+      d3.select("#next").property("disabled", cur === T.length - 1);
+      sel(true); R.scheduleHeight();
+    }
+    d3.select("#prev").on("click", function () { go(cur - 1); });
+    d3.select("#next").on("click", function () { go(cur + 1); });
+    d3.select("#list").selectAll("li").data(T).join("li").append("button").attr("type", "button").attr("class", "it")
+      .html(function (e) { return icon(e.k) + "<div>" + body(e) + "</div>"; }).on("click", function (ev, e) { go(T.indexOf(e)); });
+    d3.select("#tutte").on("click", function () {
+      var l = document.getElementById("list"), h = l.hidden;
+      l.hidden = !h; this.setAttribute("aria-expanded", String(h)); this.textContent = h ? "Nascondi l'elenco" : "Mostra tutte le tappe"; R.scheduleHeight();
+    });
+
+    var host = document.getElementById("chart");
+    R.responsive(host, function (W, phase) {
+      var narrow = R.isNarrow(W), m = { top: 26, right: 8, bottom: 26, left: 0 }, H = narrow ? 210 : 260;
+      var w = W - m.right, h = H - m.top - m.bottom;
+      var x = d3.scaleLinear().domain([1886, last.a]).range([narrow ? 40 : 44, w - 4]), y = d3.scaleLinear().domain([0, 100]).range([h, 0]);
+      d3.select(host).select("svg").remove();
+      var svg = d3.select(host).append("svg").attr("width", W).attr("height", H).attr("role", "img")
+        .attr("aria-label", "Quota dell'idroelettrico sull'elettricità prodotta in Italia: " + p0(by[1898]) + " nel 1898, " + p0(by[1928]) + " nel 1928, " + p0(by[1963]) + " nel 1963, " + p0(last.v) + " nel " + last.a + ".");
+      svg.append("title").text("Quota dell'idroelettrico sull'elettricità prodotta in Italia");
+      var g = svg.append("g").attr("transform", "translate(0," + m.top + ")"), tk = [0, 25, 50, 75, 100];
+      g.append("g").attr("class", "grid").selectAll("line").data(tk).join("line").attr("x1", 0).attr("x2", w)
+        .attr("y1", function (d) { return Math.round(y(d)) + 0.5; }).attr("y2", function (d) { return Math.round(y(d)) + 0.5; }).attr("class", function (d) { return d ? null : "baseline"; });
+      g.append("g").selectAll("text").data(tk.slice(1)).join("text").attr("class", "tick-label").attr("x", 0).attr("y", function (d) { return y(d) - 5; }).text(p0);
+      g.append("g").selectAll("text").data(narrow ? [1886, 1920, 1960, 2000] : [1886, 1900, 1920, 1940, 1960, 1980, 2000, 2025]).join("text").attr("class", "tick-label")
+        .attr("x", x).attr("y", h + 19).attr("text-anchor", "middle").text(String);
+
+      var band = g.append("rect").attr("y", 0).attr("height", h).style("fill", "var(--blue-5)").style("opacity", 0.55);
+      var A = d3.area().curve(d3.curveMonotoneX).x(function (d) { return x(d.a); }).y0(h).y1(function (d) { return y(d.v); });
+      var D = q.filter(function (d) { return d.a >= 1886; });
+      var ar = g.append("path").attr("d", A(D)).style("fill", "var(--blue)").style("opacity", 0.1);
+      var ln = g.append("path").attr("d", A.lineY1()(D)).style("fill", "none").style("stroke", "var(--blue)").attr("stroke-width", 2.5).attr("stroke-linejoin", "round");
+      var L = ln.node().getTotalLength();
+      R.enter(ln, phase, function (s) { s.attr("stroke-dasharray", L + " " + L).attr("stroke-dashoffset", L); }, function (s) { s.attr("stroke-dashoffset", 0); });
+      R.enter(ar, phase, function (s) { s.style("opacity", 0); }, function (s) { s.style("opacity", 0.1); }, R.DUR * 0.5);
+
+      var mid = function (e) { return x((e.a + e.b) / 2); }, val = function (e) { return by[Math.round((e.a + e.b) / 2)]; };
+      var rule = g.append("line").attr("class", "crosshair").attr("y1", 0).attr("y2", h);
+      var lab = g.append("text").attr("class", "val-label").attr("y", -9);
+      var dots = g.append("g").selectAll("circle").data(T).join("circle").attr("cx", mid).attr("cy", function (e) { return y(val(e)); }).attr("stroke-width", 1.75);
+      R.enter(dots, phase, function (s) { s.style("opacity", 0); }, function (s) { s.style("opacity", 1); }, R.DUR * 0.7);
+      sel = function (move) {
+        var e = T[cur], per = e.a !== e.b, X0 = x(e.a), X1 = x(e.b), t = move && R.DUR ? 260 : 0;
+        band.transition().duration(t).attr("x", per ? X0 : mid(e)).attr("width", per ? X1 - X0 : 0);
+        rule.transition().duration(t).attr("x1", mid(e)).attr("x2", mid(e)).style("opacity", per ? 0 : 1);
+        lab.text(e.d); var lw = lab.node().getComputedTextLength() / 2;
+        lab.attr("text-anchor", "middle").transition().duration(t).attr("x", Math.max((narrow ? 36 : 38) + lw, Math.min(w - lw, mid(e))));
+        dots.attr("r", function (q) { return q === e ? 7.5 : 4.5; })
+          .style("fill", function (q) { return q.k === "vajont" ? "var(--red)" : q === e ? "var(--blue)" : "var(--bg)"; })
+          .style("stroke", function (q) { return q === e ? "var(--bg)" : q.k === "vajont" ? "var(--red)" : "var(--blue)"; });
+        dots.filter(function (q) { return q === e; }).raise();
+      };
+      sel(false);
+      // il tocco sceglie la tappa più vicina in orizzontale
+      svg.append("rect").attr("class", "hit").attr("width", W).attr("height", H)
+        .on("click", function (ev) { var mx = d3.pointer(ev, g.node())[0]; go(T.indexOf(d3.least(T, function (e) { return Math.abs(mid(e) - mx); }))); });
+    });
+    go(0);
+  }).catch(function (e) { R.fail("#chart", e); });
+})();
+</script>
+</body>
+</html>
