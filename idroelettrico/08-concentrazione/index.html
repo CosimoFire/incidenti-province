@@ -22,7 +22,11 @@
 .cz .edge { fill: none; stroke-width: 1.25; }
 .cz .hd { font-size: 14px; font-weight: 600; fill: var(--ink); }
 .cz .hs { font-size: 13px; fill: var(--ink-2); }
-.cz .nm { font-size: 14px; font-weight: 600; fill: var(--ink); paint-order: stroke; stroke: var(--bg); stroke-width: 4px; stroke-linejoin: round; }
+.cz .r-key { margin: 0 0 20px; font-size: 13px; color: var(--ink); gap: 6px 18px; }
+.cz .r-key b { font-weight: 600; }
+.cz .r-key .k { cursor: pointer; }
+@media (max-width: 559px) { .cz .r-key { gap: 6px 14px; } .cz .r-key b { flex: 0 0 100%; } }
+.cz .r-key .sw { width: 12px; height: 12px; }
 </style>
 </head>
 <body>
@@ -58,6 +62,15 @@
     function light(d) { if (sel) sel.classed("is-dimmed", function (q) { return d && q !== d; }).classed("is-on", function (q) { return q === d; }); }
     function off() { tip.hide(); light(null); }
 
+    // legenda: passando sopra una voce si accende il gruppo
+    var key = d3.select(host).insert("div", ".r-tip").attr("class", "r-key");
+    key.append("b").text("Potenza della centrale");
+    var ks = key.selectAll("span").data(data).join("span").attr("class", "k");
+    ks.append("i").attr("class", "sw").style("background", function (d) { return d.s.c; });
+    ks.append("em").style("font-style", "normal").text(function (d) { return d.n; });
+    ks.on("pointerenter pointerdown", function (ev, d) { tip.hide(); light(d); })
+      .on("pointerleave", function (ev) { if (ev.pointerType === "mouse") off(); });
+
     R.responsive(host, function (W, phase) {
       var nar = R.isNarrow(W), H = nar ? 400 : 420, top = 48, G = 2;
       var cw = nar ? Math.round(W * 0.31) : 190, xb = W - cw;
@@ -89,9 +102,6 @@
         link.append("path").attr("class", "band").attr("d", band(i)).style("fill", d.s.c);
         link.append("path").attr("class", "edge").attr("d", edge(a.y, b.y)).style("stroke", d.s.c);
         link.append("path").attr("class", "edge").attr("d", edge(a.y + a.h, b.y + b.h)).style("stroke", d.s.c);
-        // i nomi stanno dove la fascia è più larga: in alto a destra, al centro, in basso a sinistra
-        var N = [{ x: x1 - 8, y: top + 22, k: "end" }, { x: m, y: (a.y + a.h / 2 + b.y + b.h / 2) / 2, k: "middle" }, { x: x0 + 8, y: top + H - 22, k: "start" }][i];
-        link.append("text").attr("class", "nm").attr("x", N.x).attr("y", N.y).attr("dy", ".36em").attr("text-anchor", N.k).text(d.n.replace("Da 1 a 10", "1-10"));
         R.enter(link, phase, function (s) { s.style("opacity", 0); }, function (s) { s.style("opacity", 1); }, R.DUR * 0.8);
 
         [[0, a, d.pa, f0(d.a), "centrali"], [xb, b, d.pb, f0(d.b), "GWh"]].forEach(function (c) {
@@ -118,7 +128,7 @@
       }
       sel.on("pointerenter pointermove pointerdown", function (ev, d) { var p = d3.pointer(ev, host); open(d, p[0], p[1]); })
         .on("pointerleave", function (ev) { if (ev.pointerType === "mouse") off(); })
-        .on("focus", function (ev, d) { if (this.matches(":focus-visible")) { var i = data.indexOf(d); open(d, m, (A[i].y + B[i].y) / 2 + 40); } })
+        .on("focus", function (ev, d) { if (this.matches(":focus-visible")) { var i = data.indexOf(d); open(d, m, svg.node().getBoundingClientRect().top - host.getBoundingClientRect().top + (A[i].y + B[i].y) / 2 + 40); } })
         .on("blur", off);
     });
     R.dismissOutside(host, off);
